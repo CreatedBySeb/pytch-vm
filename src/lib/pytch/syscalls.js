@@ -326,7 +326,8 @@ var $builtinmodule = function (name) {
     });
 
     mod._effective_sprite_instance = skulpt_function(
-        (py_cls_or_obj) => {
+        (py_cls_or_obj, py_caller_name) => {
+            const caller_name = py_caller_name.v ?? "UNKNOWN";
             if (Sk.builtin.checkClass(py_cls_or_obj)) {
                 const actor = py_cls_or_obj.$pytchActor
                 if (
@@ -334,7 +335,7 @@ var $builtinmodule = function (name) {
                     || actor.class_kind_name !== "Sprite"
                 ) {
                     throw new Sk.builtin.ValueError(
-                        "in create_clone_of(cls), cls must be"
+                        `in ${caller_name}(cls), cls must be`
                             + " a Pytch-registered Sprite class");
                 }
 
@@ -347,7 +348,7 @@ var $builtinmodule = function (name) {
                     || instance.actor.class_kind_name !== "Sprite"
                 ) {
                     throw new Sk.builtin.ValueError(
-                        "in create_clone_of(obj), obj must be"
+                        `in ${caller_name}(obj), obj must be`
                             + " an instance of"
                             + " a Pytch-registered Sprite class");
                 }
