@@ -276,6 +276,14 @@ creating the costume (see
 
    Move the sprite to a particular position on the stage.
 
+.. function:: self.move_steps(n_steps)
+
+   Move the sprite ``n_steps`` steps in the direction it is currently
+   facing.  One "step" is the same size as the unit used in the *x*
+   and *y* axes, so for example if the sprite is currently facing
+   directly upwards, ``self.move_steps(1)`` has the same effect as
+   ``self.change_y(1)``.
+
 .. function:: self.go_to_mouse()
 
    Move the sprite to the position of the mouse pointer.
@@ -429,6 +437,14 @@ A sprite can turn round and point in different directions.
 .. function:: self.point_towards_mouse()
 
    Turn the sprite so it is pointing towards the mouse pointer.
+
+.. function:: self.point_towards(target)
+
+   Turn the sprite so it is pointing towards the given target, which
+   can be a Sprite class or a particular instance of a Sprite class.
+   See :ref:`the documentation for
+   clones<create_clone_of_for_Sprites>` for more details on how this
+   works.
 
 .. attribute:: self.direction
 

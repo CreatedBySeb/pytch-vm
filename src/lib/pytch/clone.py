@@ -1,5 +1,5 @@
 import copy
-from pytch.syscalls import _effective_source_object, register_sprite_instance
+from pytch.syscalls import _effective_sprite_instance, register_sprite_instance
 
 
 def create_clone_of(original_cls_or_obj):
@@ -9,7 +9,7 @@ def create_clone_of(original_cls_or_obj):
     instance.  If argument is a class, clone the original instance of
     that class.  If argument is an instance, clone that instance.
     """
-    obj = _effective_source_object(original_cls_or_obj)
+    obj = _effective_sprite_instance(original_cls_or_obj, "create_clone_of")
     return create_clone_of_instance(obj)
 
 

@@ -1,5 +1,6 @@
 from pytch.syscalls import (
     play_sound,
+    _effective_sprite_instance,
     _get_actor_sound_mix_bus_gain,
     _set_actor_sound_mix_bus_gain,
     _is_Pytch_registered_Sprite,
@@ -27,7 +28,7 @@ from pytch.project import FRAMES_PER_SECOND, STAGE_WIDTH, STAGE_HEIGHT
 
 import pytch._glide_easing as glide_easing
 
-from math import hypot, atan2
+from math import hypot, sin, cos, atan2
 
 import random
 
@@ -405,6 +406,11 @@ class Sprite(Actor, metaclass=SpriteMeta):
         "The direction SELF is pointing (in degrees)"
         return 180.0 * self._rotation / MATH_PI
 
+    def move_steps(self, n_steps):
+        "(N_STEPS) Move N_STEPS in current direction"
+        self._x += n_steps * cos(self._rotation)
+        self._y += n_steps * sin(self._rotation)
+
     def point_degrees(self, angle):
         "(ANGLE) Set rotation to ANGLE degrees"
         self._rotation = MATH_PI * angle / 180.0
@@ -417,6 +423,13 @@ class Sprite(Actor, metaclass=SpriteMeta):
         d_angle_radians = MATH_PI * d_angle / 180.0
         self._rotation += d_angle_radians
         self._rotation %= (2.0 * MATH_PI)
+
+    def point_towards(self, target):
+        "(TARGET) Point towards the TARGET sprite"
+        target_obj = _effective_sprite_instance(target, "point_towards")
+        dx = target_obj._x - self._x
+        dy = target_obj._y - self._y
+        self._rotation = atan2(dy, dx)
 
     def point_towards_mouse(self):
         "() Point SELF towards the mouse pointer"
