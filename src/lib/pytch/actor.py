@@ -28,7 +28,7 @@ from pytch.project import FRAMES_PER_SECOND, STAGE_WIDTH, STAGE_HEIGHT
 
 import pytch._glide_easing as glide_easing
 
-from math import hypot, atan2
+from math import hypot, sin, cos, atan2
 
 import random
 
@@ -405,6 +405,11 @@ class Sprite(Actor, metaclass=SpriteMeta):
     def _get_direction(self):
         "The direction SELF is pointing (in degrees)"
         return 180.0 * self._rotation / MATH_PI
+
+    def move_steps(self, n_steps):
+        "(N_STEPS) Move N_STEPS in current direction"
+        self._x += n_steps * cos(self._rotation)
+        self._y += n_steps * sin(self._rotation)
 
     def point_degrees(self, angle):
         "(ANGLE) Set rotation to ANGLE degrees"
