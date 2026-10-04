@@ -288,6 +288,13 @@ creating the costume (see
 
    Move the sprite to the position of the mouse pointer.
 
+.. function:: self.go_to(target)
+
+   Move the sprite to the location of the given target, which can be a
+   Sprite class or a particular instance of a Sprite class.  See
+   :ref:`the documentation for clones<create_clone_of_for_Sprites>`
+   for more details on how this works.
+
 .. function:: self.go_to_random_position()
 
    Move the sprite to a random position on the stage.  This moves the
