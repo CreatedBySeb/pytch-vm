@@ -1,5 +1,6 @@
 from pytch.syscalls import (
     play_sound,
+    _effective_sprite_instance,
     _get_actor_sound_mix_bus_gain,
     _set_actor_sound_mix_bus_gain,
     _is_Pytch_registered_Sprite,
@@ -417,6 +418,13 @@ class Sprite(Actor, metaclass=SpriteMeta):
         d_angle_radians = MATH_PI * d_angle / 180.0
         self._rotation += d_angle_radians
         self._rotation %= (2.0 * MATH_PI)
+
+    def point_towards(self, target):
+        "(TARGET) Point towards the TARGET sprite"
+        target_obj = _effective_sprite_instance(target, "point_towards")
+        dx = target_obj._x - self._x
+        dy = target_obj._y - self._y
+        self._rotation = atan2(dy, dx)
 
     def point_towards_mouse(self):
         "() Point SELF towards the mouse pointer"
