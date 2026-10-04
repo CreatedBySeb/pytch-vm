@@ -86,4 +86,41 @@ describe("Sprite rotation", () => {
         move_mouse_assert_direction(100, -100, -45);
         move_mouse_assert_direction(-100, -100, -135);
     });
+
+    it("can point towards a sprite", async () => {
+        const project = await import_deindented(`
+
+            import pytch
+            class Banana(pytch.Sprite):
+                Costumes = ["yellow-banana.png"]
+                @pytch.when_I_receive("init-posn")
+                def init_posn(self):
+                    self.go_to_xy(20, 10)
+                @pytch.when_I_receive("point")
+                def point(self):
+                    self.point_towards(Apple)
+
+            class Apple(pytch.Sprite):
+                Costumes = ["ball.png"]
+                @pytch.when_I_receive("go-TR")
+                def go_TR(self):
+                    self.go_to_xy(140, 130)
+                @pytch.when_I_receive("go-BR")
+                def go_BR(self):
+                    self.go_to_xy(140, -110)
+                @pytch.when_I_receive("go-C")
+                def go_C(self):
+                    self.go_to_xy(20, 10)
+        `);
+
+        function broadcast_assert_direction(msg, exp_dir) {
+            broadcast_and_step(project, msg)
+            assert_Banana_direction(project, "point", exp_dir);
+        }
+
+        broadcast_and_step(project, "init-posn")
+        broadcast_assert_direction("go-TR", 45);
+        broadcast_assert_direction("go-BR", -45);
+        broadcast_assert_direction("go-C", 0);
+    });
 });
