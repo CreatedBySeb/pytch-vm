@@ -430,6 +430,14 @@ A sprite can turn round and point in different directions.
 
    Turn the sprite so it is pointing towards the mouse pointer.
 
+.. function:: self.point_towards(target)
+
+   Turn the sprite so it is pointing towards the given target, which
+   can be a Sprite class or a particular instance of a Sprite class.
+   See :ref:`the documentation for
+   clones<create_clone_of_for_Sprites>` for more details on how this
+   works.
+
 .. attribute:: self.direction
 
    The direction the sprite is currently pointing, measured in
