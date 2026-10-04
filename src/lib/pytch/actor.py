@@ -359,6 +359,11 @@ class Sprite(Actor, metaclass=SpriteMeta):
         self._x = x
         self._y = y
 
+    def go_to(self, target):
+        "(TARGET) Go to where the TARGET sprite is"
+        target_obj = _effective_sprite_instance(target, "go_to")
+        self.go_to_xy(target_obj._x, target_obj._y)
+
     def go_to_mouse(self):
         "() Move SELF to the coordinates of the mouse pointer"
         self.go_to_xy(self.mouse_x, self.mouse_y)

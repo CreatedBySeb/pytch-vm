@@ -144,4 +144,32 @@ describe("moving ball example", () => {
             });
         });
     });
+
+    with_project("py/project/following_ball.py", (import_project) => {
+        [
+            { label: "class", message: "go-to-ball-cls" },
+            { label: "instance", message: "go-to-ball-obj" },
+        ].forEach(spec =>
+            it(`works with go_to(${spec.label})`, async () => {
+                let project = await import_project();
+                let following_ball = project.instance_0_by_class_name("FollowingBall");
+
+                const assert_following_ball_at = (exp_x, exp_y) => {
+                    const got_x = following_ball.js_attr("x_position");
+                    const got_y = following_ball.js_attr("y_position");
+
+                    assert.equal(got_x, exp_x);
+                    assert.equal(got_y, exp_y);
+                }
+
+                broadcast_and_step(project, "ball-1");
+                broadcast_and_step(project, spec.message);
+                assert_following_ball_at(-100, -80)
+
+                broadcast_and_step(project, "ball-2");
+                broadcast_and_step(project, spec.message);
+                assert_following_ball_at(90, 40)
+            })
+        );
+    });
 });
