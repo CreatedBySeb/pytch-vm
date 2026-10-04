@@ -276,6 +276,14 @@ creating the costume (see
 
    Move the sprite to a particular position on the stage.
 
+.. function:: self.move_steps(n_steps)
+
+   Move the sprite ``n_steps`` steps in the direction it is currently
+   facing.  One "step" is the same size as the unit used in the *x*
+   and *y* axes, so for example if the sprite is currently facing
+   directly upwards, ``self.move_steps(1)`` has the same effect as
+   ``self.change_y(1)``.
+
 .. function:: self.go_to_mouse()
 
    Move the sprite to the position of the mouse pointer.
