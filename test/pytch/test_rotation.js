@@ -6,6 +6,7 @@ const {
     assert_float_close,
     assert_renders_as,
     broadcast_and_step,
+    one_frame,
     mock_mouse,
     property_set_mechanism_specs,
 } = require("./pytch-testing.js");
@@ -131,5 +132,39 @@ describe("Sprite rotation", () => {
         broadcast_assert_direction("go-TR", 45);
         broadcast_assert_direction("go-BR", -45);
         broadcast_assert_direction("go-C", 0);
+    });
+
+    it("works with move-steps", async () => {
+        const project = await import_deindented(`
+
+            import pytch
+            class Apple(pytch.Sprite):
+                Costumes = ["ball.png"]
+                @pytch.when_I_receive("go")
+                def go_round(self):
+                    self.change_y(-100)
+                    for _ in range(8):
+                        self.move_steps(100)
+                        self.direction += 45
+        `);
+
+        const root_half = 100.0 * Math.sqrt(0.5);
+        const exp_posns = [
+            [100, -100],
+            [100 + root_half, -100 + root_half],
+            [100 + root_half, root_half],
+            [100, 2 * root_half],
+            [0, 2 * root_half],
+            [-root_half, root_half],
+            [-root_half, -100 + root_half],
+            [0, -100],
+        ];
+
+        broadcast_and_step(project, "go")
+        for (let i = 0; i !== 8; ++i) {
+            const exp_posn = exp_posns[i];
+            assert_Apple_position(project, exp_posn[0], exp_posn[1]);
+            one_frame(project);
+        }
     });
 });
