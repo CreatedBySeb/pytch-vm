@@ -25,6 +25,15 @@ describe("Sprite rotation", () => {
         assert_float_close(got_direction, exp_direction, 0.0001);
     };
 
+    const assert_Apple_position = (project, exp_x, exp_y) => {
+        const apple = project.instance_0_by_class_name("Apple");
+        const got_x = apple.js_attr("x_position");
+        const got_y = apple.js_attr("y_position");
+
+        assert_float_close(got_x, exp_x, 0.0001);
+        assert_float_close(got_y, exp_y, 0.0001);
+    };
+
     property_set_mechanism_specs.forEach(spec =>
         it(`can turn and point (${spec.label})`, async () => {
             // Use values in the code which exercise the behaviour of
