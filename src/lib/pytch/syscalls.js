@@ -325,7 +325,7 @@ var $builtinmodule = function (name) {
         );
     });
 
-    mod._effective_source_object = skulpt_function(
+    mod._effective_sprite_instance = skulpt_function(
         (py_cls_or_obj) => {
             if (Sk.builtin.checkClass(py_cls_or_obj)) {
                 const actor = py_cls_or_obj.$pytchActor
