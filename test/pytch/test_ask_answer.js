@@ -63,7 +63,7 @@ describe("Ask and wait for answer", () => {
                 pytch.create_clone_of(self)
 
         class Pear(pytch.Sprite):
-            Costumes = ["yellow-banana.png"]
+            Costumes = []
 
             @pytch.when_I_receive("ask-via-Banana")
             def ask_via_Banana(self):
