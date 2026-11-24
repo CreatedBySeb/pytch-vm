@@ -218,23 +218,7 @@ describe("Ask and wait for answer", () => {
     );
 
     it("chooses bubble or prompt correctly", async () => {
-        const project = await import_deindented(`
-
-            import pytch
-
-            class Banana(pytch.Sprite):
-                Costumes = ["yellow-banana.png"]
-
-                @pytch.when_I_receive("ask-hidden")
-                def ask_hidden(self):
-                    self.hide()
-                    self.ask_and_wait("name?")
-
-                @pytch.when_I_receive("ask-shown")
-                def ask_shown(self):
-                    self.show()
-                    self.ask_and_wait("age?")
-        `);
+        const project = await import_visible_asker();
 
         const assert_speech = new SpeechAssertions(
             project,
@@ -245,7 +229,8 @@ describe("Ask and wait for answer", () => {
 
         // Asking a question when hidden should put the prompt into the question
         // itself, so no speech bubble should happen.
-        broadcast_and_step(project, "ask-hidden");
+        broadcast_and_step(project, "hide");
+        broadcast_and_step(project, "ask-name");
         assert_speech.is("asking-hidden", false, []);
         assertLiveQuestionInAnswerBox(project, "name?");
 
@@ -256,8 +241,9 @@ describe("Ask and wait for answer", () => {
         // Asking a question when shown should put the prompt into a speech
         // bubble on the Sprite asking the question, with the question itself
         // referring to that bubble.
-        broadcast_and_step(project, "ask-shown");
-        assert_speech.is("asking-hidden", true, [["age?", 0, 15]]);
+        broadcast_and_step(project, "show");
+        broadcast_and_step(project, "ask-age");
+        assert_speech.is("asking-shown", true, [["age?", 0, 15]]);
         assertLiveQuestionInBubble(project, "age?");
 
         // Don't bother answering the second question.
