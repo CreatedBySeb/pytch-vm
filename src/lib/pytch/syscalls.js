@@ -467,6 +467,35 @@ var $builtinmodule = function (name) {
         `(QUESTION) Ask question; wait for and return user's answer`,
     );
 
+    mod._ask_in_speech_bubble_and_wait = skulpt_function(
+        (py_prompt, py_speech_id) => {
+            throwIfNoExecutingThread(
+                "_ask_in_speech_bubble_and_wait",
+                "ask_and_wait"
+            );
+
+            if (! Sk.builtin.checkString(py_prompt))
+                throw new Sk.builtin.TypeError(
+                    "_ask_in_speech_bubble_and_wait():"
+                    + " prompt must be a string");
+
+            if (! Sk.builtin.checkInt(py_speech_id))
+                throw new Sk.builtin.TypeError(
+                    "_ask_in_speech_bubble_and_wait():"
+                    + " speech_id must be an integer");
+
+            const text = Sk.ffi.remapToJs(py_prompt);
+            const speech_id = Sk.ffi.remapToJs(py_speech_id);
+            const prompt = question_prompt(
+                text,
+                { kind: "speech-bubble", speech_id }
+            );
+
+            return new_pytch_suspension("ask-and-wait-for-answer", { prompt });
+        },
+        `(PROMPT, SPEECH_ID) Ask question shown in existing speech bubble`,
+    );
+
     mod._show_object_attribute = skulpt_function(
         (py_object, py_attribute_name, py_label, py_position) => {
             throwIfNoExecutingThread("_show_object_attribute", "show_variable");
