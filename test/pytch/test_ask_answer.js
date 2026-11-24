@@ -209,6 +209,8 @@ describe("Ask and wait for answer", () => {
         { tag: "float", message: "banana-ask" },
         { tag: "int", message: "pear-ask" },
         { tag: "lambda", message: "bowl-ask" },
+        { tag: "None; Sprite", message: "banana-ask-none" },
+        { tag: "None; Stage", message: "bowl-ask-none" },
     ].forEach(spec =>
         it(`rejects non-string questions (${spec.tag})`, async () => {
             const project = await import_deindented(`
@@ -219,6 +221,10 @@ describe("Ask and wait for answer", () => {
                     @pytch.when_I_receive("banana-ask")
                     def ask_name(self):
                         self.ask_and_wait(3.14)
+
+                    @pytch.when_I_receive("banana-ask-none")
+                    def ask_none(self):
+                        self.ask_and_wait(None)
 
                 class Pear(pytch.Sprite):
                     @pytch.when_I_receive("pear-ask")
@@ -231,6 +237,10 @@ describe("Ask and wait for answer", () => {
                     @pytch.when_I_receive("bowl-ask")
                     def ask_name(self):
                         self.ask_and_wait(lambda x: 42)
+
+                    @pytch.when_I_receive("bowl-ask-none")
+                    def ask_none(self):
+                        self.ask_and_wait(None)
             `);
 
             broadcast_and_step(project, spec.message);
@@ -548,32 +558,6 @@ describe("Ask and wait for answer", () => {
         broadcast_and_step(project, "ask-blank");
         assertLiveQuestionInBubble(project, " ");
     });
-
-    ["Sprite", "Stage"].forEach(cls =>
-        it(`rejects None as question (${cls})`, async () => {
-            const project = await import_deindented(`
-
-                import pytch
-
-                class Banana(pytch.Sprite):
-                    Costumes = ["yellow-banana.png"]
-
-                    @pytch.when_I_receive("ask-Sprite")
-                    def ask(self):
-                        self.ask_and_wait(None)
-
-                class FruitBowl(pytch.Stage):
-                    Backdrops = ["solid-white-stage.png"]
-
-                    @pytch.when_I_receive("ask-Stage")
-                    def ask(self):
-                        self.ask_and_wait(None)
-            `);
-
-            broadcast_and_step(project, `ask-${cls}`);
-            pytch_errors.assert_sole_error_matches(/question must be a string/);
-        })
-    );
 
     describe("identifies bubble of question", () => {
         it("when sprite says something else", async () => {
