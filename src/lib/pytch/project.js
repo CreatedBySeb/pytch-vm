@@ -2072,25 +2072,32 @@ var $builtinmodule = function (name) {
             return question;
         }
 
+        // The client finds out about questions only via one_frame(), so any
+        // answer must be to the question most recently reported by
+        // one_frame().
         accept_question_answer(id, value) {
-            if (this.unanswered_questions.length === 0)
-                throw new Sk.builtin.RuntimeError(
-                    "no unanswered questions to accept answer for");
+            const question = this.reported_question;
 
-            let live_question = this.unanswered_questions[0];
-
-            if (id !== live_question.id)
+            if (question == null || question.id !== id) {
+                const reported_id = (question == null) ? "none" : question.id;
                 throw new Sk.builtin.RuntimeError(
-                    `live question has id ${live_question.id} but`
+                    `most recently reported question is ${reported_id} but`
                     + ` accept_question_answer() given id ${id}`);
+            }
 
             if (typeof value !== "string")
                 throw new Sk.builtin.RuntimeError(
                     "answers to questions must be strings");
 
+            // If the question was cancelled (e.g., by red-stop) after being
+            // reported to the client, ignore the answer.
+            if (question.is_cancelled())
+                return;
+
             const py_value = new Sk.builtin.str(value);
 
-            live_question.set_answer(py_value);
+            // This throws an error unless question is "waiting-for-answer".
+            question.set_answer(py_value);
         }
 
         maybe_retire_answered_question() {
