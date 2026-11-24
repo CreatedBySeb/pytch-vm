@@ -55,6 +55,8 @@ class _IdGenerator:
 # This allows say_for_seconds() to only erase the current utterance if
 # it's the utterance which that invocation of say_for_seconds() put
 # there.
+#
+# Every assignment to an Actor's "_speech" must use a new ID.
 _new_speech_id = _IdGenerator()
 
 
@@ -261,6 +263,10 @@ class Actor(metaclass=ActorMeta):
 
     def _clear_speech(self):
         self._speech = (_new_speech_id(), "say", "")
+
+    def _renew_speech_id(self):
+        _, kind, text = self._speech
+        self._speech = (_new_speech_id(), kind, text)
 
     def stop_all_sounds(self):
         "() Stop all currently-playing sounds"
