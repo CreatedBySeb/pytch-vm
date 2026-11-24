@@ -1971,6 +1971,7 @@ var $builtinmodule = function (name) {
         kill_all_threads_and_extras() {
             this.object_attribute_watchers = [];
             this.thread_groups = [];
+            this.unanswered_questions.forEach(q => q.cancel());
             this.unanswered_questions = [];
             Sk.pytch.sound_manager.stop_all_performances();
         }
