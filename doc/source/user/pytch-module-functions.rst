@@ -57,9 +57,9 @@ also available if required.
 .. function:: pytch.ask_and_wait(prompt)
 
    Ask the user a question, using a pop-up input box.  The given
-   ``prompt`` (if not ``None``) is shown as part of the input box.
-   The script calling ``pytch.ask_and_wait()`` pauses until the user
-   answers the question.
+   ``prompt`` (if not ``None`` or the empty string) is shown as part of
+   the input box.  The script calling ``pytch.ask_and_wait()`` pauses
+   until the user answers the question.
 
    The user's answer is returned to the calling script.
 

@@ -186,11 +186,16 @@ var $builtinmodule = function (name) {
     //
     // RenderSpeechBubble: A request that a speech bubble be drawn with given
     // content, such that the tip of its arrow is at a particular location.
+    //
+    // The speech_id is unique to the utterance, across all instances of all
+    // actors.  It allows the client to tell whether a bubble contains the
+    // prompt of a particular question; see UserQuestion.
 
     class RenderSpeechBubble {
-        constructor(speaker_id, content, tip_x, tip_y) {
+        constructor(speaker_id, speech_id, content, tip_x, tip_y) {
             this.kind = "RenderSpeechBubble";
             this.speaker_id = speaker_id;
+            this.speech_id = speech_id;
             this.content = content;
             this.tip_x = tip_x;
             this.tip_y = tip_y;
@@ -858,6 +863,7 @@ var $builtinmodule = function (name) {
                 case "say": {
                     speech_instructions = [
                         new RenderSpeechBubble(this.numeric_id,
+                                               speech[0],
                                                speech[2],
                                                tip_x,
                                                tip_y),
@@ -1556,11 +1562,32 @@ var $builtinmodule = function (name) {
     // queue", but perhaps one day we might be able to ask more than one
     // question at once, and also there might be some advantage to having the
     // knowledge in the UserQuestion itself.
+    //
+    // The "prompt" of a UserQuestion is a QuestionPrompt.  In TypeScript
+    // notation:
+    //
+    //     type IntendedPromptLocation =
+    //       | { kind: "answer-box" }
+    //       | { kind: "speech-bubble"; speech_id: number };
+    //
+    //     type QuestionPrompt =
+    //       | { kind: "none" }
+    //       | {
+    //           kind: "text";
+    //           text: string;
+    //           intended_location: IntendedPromptLocation;
+    //         };
+    //
+    // The "intended location" is decided once, when the question is asked.
+    // The speech bubble with the given speech_id might not exist by the time
+    // a frame is rendered, for example if the sprite has been hidden or has
+    // said something else.  The client should look for that speech_id in the
+    // RenderSpeechBubble instructions.
 
     class UserQuestion {
         constructor(prompt) {
             this.id = UserQuestion.next_id();
-            this.prompt = prompt;  // JavaScript string or null
+            this.prompt = prompt;  // QuestionPrompt
             this.state = UserQuestion.State.WAITING_TO_BE_ASKED;
             this.value = null;  // Python string object (once set)
         }
