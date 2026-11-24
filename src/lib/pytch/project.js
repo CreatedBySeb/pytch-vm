@@ -1997,6 +1997,7 @@ var $builtinmodule = function (name) {
                 this.on_red_stop_clicked();
 
             this.maybe_retire_answered_question();
+            this.cull_questions_of_deleted_clones();
             this.cull_watchers_of_deleted_clones();
             this.cull_unregistered_instances();
 
