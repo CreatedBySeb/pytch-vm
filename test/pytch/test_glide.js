@@ -17,6 +17,17 @@ configure_mocha();
 // Glide block
 
 describe("Behaviour of glide-to method", () => {
+    const import_gliding_banana = (glide_call) => import_deindented(`
+
+        import pytch
+        class Banana(pytch.Sprite):
+            Costumes = ["yellow-banana.png"]
+            @pytch.when_I_receive("run")
+            def slide_across_screen(self):
+                self.go_to_xy(-120, -120)
+                self.${glide_call}
+    `);
+
     [
         { label: "coords/float", fragment: "glide_to_xy(0, 120, 1.0)" },
         { label: "coords/int", fragment: "glide_to_xy(0, 120, 1)" },
@@ -27,16 +38,7 @@ describe("Behaviour of glide-to method", () => {
             // the got positions to the nearest multiple of (1/2^16).
             const round = (x) => (Math.round(x * 65536) / 65536);
 
-            const project = await import_deindented(`
-
-                import pytch
-                class Banana(pytch.Sprite):
-                    Costumes = ["yellow-banana.png"]
-                    @pytch.when_I_receive("run")
-                    def slide_across_screen(self):
-                        self.go_to_xy(-120, -120)
-                        self.${spec.fragment}
-            `);
+            const project = await import_gliding_banana(spec.fragment);
 
             let banana = project.instance_0_by_class_name("Banana");
 
@@ -61,16 +63,7 @@ describe("Behaviour of glide-to method", () => {
     });
 
     it("executes zero-time glide", async () => {
-        const project = await import_deindented(`
-
-            import pytch
-            class Banana(pytch.Sprite):
-                Costumes = ["yellow-banana.png"]
-                @pytch.when_I_receive("run")
-                def slide_across_screen(self):
-                    self.go_to_xy(-120, -120)
-                    self.glide_to_xy(42, 123, 0)
-        `);
+        const project = await import_gliding_banana("glide_to_xy(42, 123, 0)");
 
         let banana = project.instance_0_by_class_name("Banana");
 
@@ -102,16 +95,9 @@ describe("Behaviour of glide-to method", () => {
         },
     ].forEach(spec => {
         it(`handles bad input (${spec.label})`, async () => {
-            const project = await import_deindented(`
-
-                import pytch
-                class Banana(pytch.Sprite):
-                    Costumes = ["yellow-banana.png"]
-                    @pytch.when_I_receive("run")
-                    def slide_across_screen(self):
-                        self.go_to_xy(-120, -120)
-                        self.glide_to_xy(${spec.fragment})
-            `);
+            const project = await import_gliding_banana(
+                `glide_to_xy(${spec.fragment})`
+            );
 
             broadcast_and_step(project, "run");
             pytch_errors.assert_sole_error_matches(spec.error_regexp);

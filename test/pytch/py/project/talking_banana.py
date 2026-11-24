@@ -46,3 +46,11 @@ class Banana(pytch.Sprite):
     def overlap_2(self):
         pytch.wait_seconds(1)
         self.say_for_seconds("Hi", 1.0)
+
+    @pytch.when_I_receive("halt")
+    def stop_everything(self):
+        pytch.stop_all()
+
+    @pytch.when_I_receive("clone")
+    def make_clone(self):
+        pytch.create_clone_of(self)

@@ -26,6 +26,94 @@ configure_mocha();
 // Text input mechanism via "ask and wait for answer"
 
 describe("Ask and wait for answer", () => {
+    // Banana is shown, so its prompts go in speech bubbles.
+    const import_visible_asker = () => import_deindented(`
+
+        import pytch
+
+        class Banana(pytch.Sprite):
+            Costumes = ["yellow-banana.png"]
+
+            @pytch.when_I_receive("ask-name")
+            def ask_name(self):
+                self.ask_and_wait("name?")
+
+            @pytch.when_I_receive("ask-age")
+            def ask_age(self):
+                self.ask_and_wait("age?")
+
+            @pytch.when_I_receive("ask-blank")
+            def ask_blank(self):
+                self.ask_and_wait(" ")
+
+            @pytch.when_I_receive("talk")
+            def talk(self):
+                self.say("hello")
+
+            @pytch.when_I_receive("talk-briefly")
+            def talk_briefly(self):
+                self.say_for_seconds("mumble", 0.5)
+
+            @pytch.when_I_receive("repeat")
+            def repeat(self):
+                self.say("name?")
+
+            @pytch.when_I_receive("hide")
+            def hide_self(self):
+                self.hide()
+
+            @pytch.when_I_receive("show")
+            def show_self(self):
+                self.show()
+
+            @pytch.when_I_receive("clone")
+            def make_clone(self):
+                pytch.create_clone_of(self)
+
+        class Pear(pytch.Sprite):
+            Costumes = []
+
+            @pytch.when_I_receive("ask-via-Banana")
+            def ask_via_Banana(self):
+                answer = Banana.the_original().ask_and_wait("via?")
+                print(f"Pear got {answer}")
+    `);
+
+    // Banana and Pear are invisible, so their prompts go in the questions
+    // themselves.
+    const import_invisible_askers = () => import_deindented(`
+
+        import pytch
+        class Banana(pytch.Sprite):
+            Costumes = []
+
+            @pytch.when_I_receive("ask-name")
+            def ask_name(self):
+                name = self.ask_and_wait("name?")
+                print(f"Hello {name}!")
+
+            @pytch.when_I_receive("ask-then-stop")
+            def ask_then_stop(self):
+                self.ask_and_wait("name?")
+                pytch.stop_all()
+
+            @pytch.when_I_receive("pytch-stop-all")
+            def stop_all_via_pytch(self):
+                pytch.stop_all()
+
+            @pytch.when_I_receive("self-stop-all")
+            def stop_all_via_self(self):
+                self.stop_all()
+
+        class Pear(pytch.Sprite):
+            Costumes = []
+
+            @pytch.when_I_receive("ask-age")
+            def ask_age(self):
+                age = self.ask_and_wait("age?")
+                print(f"You are {age}")
+    `);
+
     it("can ask a single question", async () => {
         const project = await import_deindented(`
 
@@ -83,36 +171,19 @@ describe("Ask and wait for answer", () => {
     });
 
     it("queues near-simultaneous questions", async () => {
-        const project = await import_deindented(`
-
-            import pytch
-
-            class Banana(pytch.Sprite):
-                Costumes = []  # Invisible, so prompt is in question itself
-                @pytch.when_I_receive("banana-ask")
-                def ask_name(self):
-                    name = self.ask_and_wait("name?")
-                    print(f"Hello {name}!")
-
-            class Pear(pytch.Sprite):
-                Costumes = []
-                @pytch.when_I_receive("pear-ask")
-                def ask_age(self):
-                    age = self.ask_and_wait("age?")
-                    print(f"You are {age}")
-        `);
+        const project = await import_invisible_askers();
 
         // Initially there should be no question being asked.
         many_frames(project, 5);
         assertNoLiveQuestion(project);
 
         // Launch the banana question; should be asked immediately.
-        broadcast_and_step(project, "banana-ask");
+        broadcast_and_step(project, "ask-name");
         assertLiveQuestionInAnswerBox(project, "name?");
 
         // Launch the pear question; should be queued behind still-active banana
         // question, blocking the Pear's thread and so giving no new output.
-        project.do_synthetic_broadcast("pear-ask")
+        project.do_synthetic_broadcast("ask-age")
         many_frames(project, 5);
         assertLiveQuestionInAnswerBox(project, "name?");
         assert.equal(pytch_stdout.drain_stdout(), "");
@@ -138,6 +209,8 @@ describe("Ask and wait for answer", () => {
         { tag: "float", message: "banana-ask" },
         { tag: "int", message: "pear-ask" },
         { tag: "lambda", message: "bowl-ask" },
+        { tag: "None; Sprite", message: "banana-ask-none" },
+        { tag: "None; Stage", message: "bowl-ask-none" },
     ].forEach(spec =>
         it(`rejects non-string questions (${spec.tag})`, async () => {
             const project = await import_deindented(`
@@ -148,6 +221,10 @@ describe("Ask and wait for answer", () => {
                     @pytch.when_I_receive("banana-ask")
                     def ask_name(self):
                         self.ask_and_wait(3.14)
+
+                    @pytch.when_I_receive("banana-ask-none")
+                    def ask_none(self):
+                        self.ask_and_wait(None)
 
                 class Pear(pytch.Sprite):
                     @pytch.when_I_receive("pear-ask")
@@ -160,6 +237,10 @@ describe("Ask and wait for answer", () => {
                     @pytch.when_I_receive("bowl-ask")
                     def ask_name(self):
                         self.ask_and_wait(lambda x: 42)
+
+                    @pytch.when_I_receive("bowl-ask-none")
+                    def ask_none(self):
+                        self.ask_and_wait(None)
             `);
 
             broadcast_and_step(project, spec.message);
@@ -169,23 +250,7 @@ describe("Ask and wait for answer", () => {
     );
 
     it("chooses bubble or prompt correctly", async () => {
-        const project = await import_deindented(`
-
-            import pytch
-
-            class Banana(pytch.Sprite):
-                Costumes = ["yellow-banana.png"]
-
-                @pytch.when_I_receive("ask-hidden")
-                def ask_hidden(self):
-                    self.hide()
-                    self.ask_and_wait("name?")
-
-                @pytch.when_I_receive("ask-shown")
-                def ask_shown(self):
-                    self.show()
-                    self.ask_and_wait("age?")
-        `);
+        const project = await import_visible_asker();
 
         const assert_speech = new SpeechAssertions(
             project,
@@ -196,7 +261,8 @@ describe("Ask and wait for answer", () => {
 
         // Asking a question when hidden should put the prompt into the question
         // itself, so no speech bubble should happen.
-        broadcast_and_step(project, "ask-hidden");
+        broadcast_and_step(project, "hide");
+        broadcast_and_step(project, "ask-name");
         assert_speech.is("asking-hidden", false, []);
         assertLiveQuestionInAnswerBox(project, "name?");
 
@@ -207,24 +273,17 @@ describe("Ask and wait for answer", () => {
         // Asking a question when shown should put the prompt into a speech
         // bubble on the Sprite asking the question, with the question itself
         // referring to that bubble.
-        broadcast_and_step(project, "ask-shown");
-        assert_speech.is("asking-hidden", true, [["age?", 0, 15]]);
+        broadcast_and_step(project, "show");
+        broadcast_and_step(project, "ask-age");
+        assert_speech.is("asking-shown", true, [["age?", 0, 15]]);
         assertLiveQuestionInBubble(project, "age?");
 
         // Don't bother answering the second question.
     });
 
     it("abandons questions on red-stop", async () => {
-        const project = await import_deindented(`
-
-            import pytch
-            class Interviewer(pytch.Sprite):
-                @pytch.when_I_receive("ask")
-                def ask_name(self):
-                    name = self.ask_and_wait("name?")
-        `);
-
-        broadcast_and_step(project, "ask");
+        const project = await import_invisible_askers();
+        broadcast_and_step(project, "ask-name");
         assertLiveQuestionInAnswerBox(project, "name?");
 
         project.on_red_stop_clicked();
@@ -237,60 +296,18 @@ describe("Ask and wait for answer", () => {
         { target: "self" },
     ].forEach(spec => {
         it(`abandons questions on stop-all using ${spec.target}.stop_all()`, async () => {
-            const project = await import_deindented(`
-
-                import pytch
-                class Interviewer(pytch.Sprite):
-                    @pytch.when_I_receive("ask")
-                    def ask_name(self):
-                        name = self.ask_and_wait("name?")
-                    @pytch.when_I_receive("halt")
-                    def stop_everything(self):
-                        ${spec.target}.stop_all()
-            `);
-
-            broadcast_and_step(project, "ask");
+            const project = await import_invisible_askers();
+            broadcast_and_step(project, "ask-name");
             assertLiveQuestionInAnswerBox(project, "name?");
 
-            broadcast_and_step(project, "halt");
+            broadcast_and_step(project, `${spec.target}-stop-all`);
             assertNoLiveQuestion(project);
         });
     });
 
     describe("clears speech bubble only if still question's", () => {
-        const import_project = () => import_deindented(`
-
-            import pytch
-            class Banana(pytch.Sprite):
-                Costumes = ["yellow-banana.png"]
-
-                @pytch.when_I_receive("ask-name")
-                def ask_name(self):
-                    self.ask_and_wait("name?")
-
-                @pytch.when_I_receive("ask-age")
-                def ask_age(self):
-                    self.ask_and_wait("age?")
-
-                @pytch.when_I_receive("talk")
-                def talk(self):
-                    self.say("hello")
-
-                @pytch.when_I_receive("talk-briefly")
-                def talk_briefly(self):
-                    self.say_for_seconds("mumble", 0.5)
-
-                @pytch.when_I_receive("hide")
-                def hide_self(self):
-                    self.hide()
-
-                @pytch.when_I_receive("show")
-                def show_self(self):
-                    self.show()
-        `);
-
         it("clears question's bubble", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "ask-name");
             assert_bubble_contents(project, ["name?"]);
             answer_live_question(project, "Ben");
@@ -298,7 +315,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("clears question's bubble of hidden sprite", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "ask-name");
             broadcast_and_step(project, "hide");
             assert_bubble_contents(project, []);
@@ -308,7 +325,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("leaves later say()", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "ask-name");
             broadcast_and_step(project, "talk");
             assert_bubble_contents(project, ["hello"]);
@@ -317,7 +334,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("leaves later say_for_seconds()", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "ask-name");
             broadcast_and_step(project, "talk-briefly");
             assert_bubble_contents(project, ["mumble"]);
@@ -328,7 +345,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("survives end of earlier say_for_seconds()", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "talk-briefly");
             broadcast_and_step(project, "ask-name");
             assert_bubble_contents(project, ["name?"]);
@@ -337,7 +354,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("leaves later question", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "ask-name");
             broadcast_and_step(project, "ask-age");
             assert_bubble_contents(project, ["age?"]);
@@ -350,28 +367,6 @@ describe("Ask and wait for answer", () => {
     });
 
     describe("accepts answer only to reported question", () => {
-        const import_project = () => import_deindented(`
-
-            import pytch
-            class Banana(pytch.Sprite):
-                Costumes = []
-
-                @pytch.when_I_receive("ask-name")
-                def ask_name(self):
-                    name = self.ask_and_wait("name?")
-                    print(f"Hello {name}!")
-
-                @pytch.when_I_receive("ask-age")
-                def ask_age(self):
-                    age = self.ask_and_wait("age?")
-                    print(f"You are {age}")
-
-                @pytch.when_I_receive("ask-then-stop")
-                def ask_then_stop(self):
-                    self.ask_and_wait("name?")
-                    pytch.stop_all()
-        `);
-
         const ask_question = (project, message) => {
             project.do_synthetic_broadcast(message);
             const { maybe_live_question } = project.one_frame();
@@ -389,21 +384,21 @@ describe("Ask and wait for answer", () => {
         };
 
         it("rejects if never reported any question", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             assert_rejects_answer(project, 12345);
             one_frame(project);
             assert_rejects_answer(project, 12345);
         });
 
         it("rejects unknown id", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             const question = ask_question(project, "ask-name");
             assert_rejects_answer(project, question.id + 1000);
             assertLiveQuestionInAnswerBox(project, "name?");
         });
 
         it("rejects queued question", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             ask_question(project, "ask-name");
             ask_question(project, "ask-age");
             assert.strictEqual(project.unanswered_questions.length, 2);
@@ -412,7 +407,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("rejects second answer before next frame", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             const question = ask_question(project, "ask-name");
             project.accept_question_answer(question.id, "Ben");
             assert.throws(
@@ -425,7 +420,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("rejects second answer after next frame", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             const question = ask_question(project, "ask-name");
             project.accept_question_answer(question.id, "Ben");
             one_frame(project);
@@ -434,7 +429,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("rejects non-string answer", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             const question = ask_question(project, "ask-name");
             assert.throws(
                 () => project.accept_question_answer(question.id, 42),
@@ -446,7 +441,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("ignores answer just after red-stop", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             const question = ask_question(project, "ask-name");
             project.on_red_stop_clicked();
             assert.ok(question.is_cancelled());
@@ -458,7 +453,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("rejects answer when red-stop has been reported", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             const question = ask_question(project, "ask-name");
             project.on_red_stop_clicked();
             one_frame(project);
@@ -466,7 +461,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("handles stop_all() in frame of answer", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             const question = ask_question(project, "ask-then-stop");
             project.accept_question_answer(question.id, "Ben");
             one_frame(project);
@@ -559,94 +554,14 @@ describe("Ask and wait for answer", () => {
     });
 
     it("treats whitespace as prompt", async () => {
-        const project = await import_deindented(`
-
-            import pytch
-            class Banana(pytch.Sprite):
-                Costumes = ["yellow-banana.png"]
-
-                @pytch.when_I_receive("ask")
-                def ask(self):
-                    self.ask_and_wait(" ")
-        `);
-
-        broadcast_and_step(project, "ask");
+        const project = await import_visible_asker();
+        broadcast_and_step(project, "ask-blank");
         assertLiveQuestionInBubble(project, " ");
     });
 
-    ["Sprite", "Stage"].forEach(cls =>
-        it(`rejects None as question (${cls})`, async () => {
-            const project = await import_deindented(`
-
-                import pytch
-
-                class Banana(pytch.Sprite):
-                    Costumes = ["yellow-banana.png"]
-
-                    @pytch.when_I_receive("ask-Sprite")
-                    def ask(self):
-                        self.ask_and_wait(None)
-
-                class FruitBowl(pytch.Stage):
-                    Backdrops = ["solid-white-stage.png"]
-
-                    @pytch.when_I_receive("ask-Stage")
-                    def ask(self):
-                        self.ask_and_wait(None)
-            `);
-
-            broadcast_and_step(project, `ask-${cls}`);
-            pytch_errors.assert_sole_error_matches(/question must be a string/);
-        })
-    );
-
     describe("identifies bubble of question", () => {
-        const import_project = () => import_deindented(`
-
-            import pytch
-
-            class Banana(pytch.Sprite):
-                Costumes = ["yellow-banana.png"]
-
-                @pytch.when_I_receive("ask-name")
-                def ask_name(self):
-                    self.ask_and_wait("name?")
-
-                @pytch.when_I_receive("ask-age")
-                def ask_age(self):
-                    self.ask_and_wait("age?")
-
-                @pytch.when_I_receive("talk")
-                def talk(self):
-                    self.say("hello")
-
-                @pytch.when_I_receive("repeat")
-                def repeat(self):
-                    self.say("name?")
-
-                @pytch.when_I_receive("hide")
-                def hide_self(self):
-                    self.hide()
-
-                @pytch.when_I_receive("show")
-                def show_self(self):
-                    self.show()
-
-                @pytch.when_I_receive("clone")
-                def make_clone(self):
-                    pytch.create_clone_of(self)
-
-            class Pear(pytch.Sprite):
-                Costumes = ["yellow-banana.png"]
-
-                @pytch.when_I_receive("ask-via-Banana")
-                def ask_via_Banana(self):
-                    answer = Banana.the_original().ask_and_wait("via?")
-                    print(f"Pear got {answer}")
-        `);
-
         it("when sprite says something else", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "ask-name");
             assertLiveQuestionInBubble(project, "name?");
             broadcast_and_step(project, "talk");
@@ -655,7 +570,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("when sprite repeats question", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "ask-name");
             broadcast_and_step(project, "repeat");
             assert_bubble_contents(project, ["name?"]);
@@ -663,7 +578,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("when sprite is hidden and shown", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "ask-name");
             broadcast_and_step(project, "hide");
             assertLiveQuestionBubbleAbsent(project, "name?");
@@ -672,7 +587,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("when sprite is cloned", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "ask-name");
             const { prompt } = project.maybe_live_question();
 
@@ -691,7 +606,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("when two scripts on sprite ask", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "ask-name");
             broadcast_and_step(project, "ask-age");
             assert_bubble_contents(project, ["age?"]);
@@ -703,7 +618,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("when asking via another sprite", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "ask-via-Banana");
             assertLiveQuestionInBubble(project, "via?");
             answer_live_question(project, "Ben");
@@ -712,7 +627,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("when asking via another, hidden, sprite", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "hide");
             broadcast_and_step(project, "ask-via-Banana");
             assertLiveQuestionInAnswerBox(project, "via?");
