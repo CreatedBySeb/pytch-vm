@@ -79,6 +79,33 @@ describe("Ask and wait for answer", () => {
                 print(f"Pear got {answer}")
     `);
 
+    // Banana and Pear are invisible, so their prompts go in the questions
+    // themselves.
+    const import_invisible_askers = () => import_deindented(`
+
+        import pytch
+        class Banana(pytch.Sprite):
+            Costumes = []
+
+            @pytch.when_I_receive("ask-name")
+            def ask_name(self):
+                name = self.ask_and_wait("name?")
+                print(f"Hello {name}!")
+
+            @pytch.when_I_receive("ask-then-stop")
+            def ask_then_stop(self):
+                self.ask_and_wait("name?")
+                pytch.stop_all()
+
+        class Pear(pytch.Sprite):
+            Costumes = []
+
+            @pytch.when_I_receive("ask-age")
+            def ask_age(self):
+                age = self.ask_and_wait("age?")
+                print(f"You are {age}")
+    `);
+
     it("can ask a single question", async () => {
         const project = await import_deindented(`
 
@@ -358,28 +385,6 @@ describe("Ask and wait for answer", () => {
     });
 
     describe("accepts answer only to reported question", () => {
-        const import_project = () => import_deindented(`
-
-            import pytch
-            class Banana(pytch.Sprite):
-                Costumes = []
-
-                @pytch.when_I_receive("ask-name")
-                def ask_name(self):
-                    name = self.ask_and_wait("name?")
-                    print(f"Hello {name}!")
-
-                @pytch.when_I_receive("ask-age")
-                def ask_age(self):
-                    age = self.ask_and_wait("age?")
-                    print(f"You are {age}")
-
-                @pytch.when_I_receive("ask-then-stop")
-                def ask_then_stop(self):
-                    self.ask_and_wait("name?")
-                    pytch.stop_all()
-        `);
-
         const ask_question = (project, message) => {
             project.do_synthetic_broadcast(message);
             const { maybe_live_question } = project.one_frame();
@@ -397,21 +402,21 @@ describe("Ask and wait for answer", () => {
         };
 
         it("rejects if never reported any question", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             assert_rejects_answer(project, 12345);
             one_frame(project);
             assert_rejects_answer(project, 12345);
         });
 
         it("rejects unknown id", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             const question = ask_question(project, "ask-name");
             assert_rejects_answer(project, question.id + 1000);
             assertLiveQuestionInAnswerBox(project, "name?");
         });
 
         it("rejects queued question", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             ask_question(project, "ask-name");
             ask_question(project, "ask-age");
             assert.strictEqual(project.unanswered_questions.length, 2);
@@ -420,7 +425,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("rejects second answer before next frame", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             const question = ask_question(project, "ask-name");
             project.accept_question_answer(question.id, "Ben");
             assert.throws(
@@ -433,7 +438,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("rejects second answer after next frame", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             const question = ask_question(project, "ask-name");
             project.accept_question_answer(question.id, "Ben");
             one_frame(project);
@@ -442,7 +447,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("rejects non-string answer", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             const question = ask_question(project, "ask-name");
             assert.throws(
                 () => project.accept_question_answer(question.id, 42),
@@ -454,7 +459,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("ignores answer just after red-stop", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             const question = ask_question(project, "ask-name");
             project.on_red_stop_clicked();
             assert.ok(question.is_cancelled());
@@ -466,7 +471,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("rejects answer when red-stop has been reported", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             const question = ask_question(project, "ask-name");
             project.on_red_stop_clicked();
             one_frame(project);
@@ -474,7 +479,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("handles stop_all() in frame of answer", async () => {
-            const project = await import_project();
+            const project = await import_invisible_askers();
             const question = ask_question(project, "ask-then-stop");
             project.accept_question_answer(question.id, "Ben");
             one_frame(project);
