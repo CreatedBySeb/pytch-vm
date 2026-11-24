@@ -26,6 +26,51 @@ configure_mocha();
 // Text input mechanism via "ask and wait for answer"
 
 describe("Ask and wait for answer", () => {
+    // Banana is shown, so its prompts go in speech bubbles.
+    const import_visible_asker = () => import_deindented(`
+
+        import pytch
+
+        class Banana(pytch.Sprite):
+            Costumes = ["yellow-banana.png"]
+
+            @pytch.when_I_receive("ask-name")
+            def ask_name(self):
+                self.ask_and_wait("name?")
+
+            @pytch.when_I_receive("ask-age")
+            def ask_age(self):
+                self.ask_and_wait("age?")
+
+            @pytch.when_I_receive("talk")
+            def talk(self):
+                self.say("hello")
+
+            @pytch.when_I_receive("repeat")
+            def repeat(self):
+                self.say("name?")
+
+            @pytch.when_I_receive("hide")
+            def hide_self(self):
+                self.hide()
+
+            @pytch.when_I_receive("show")
+            def show_self(self):
+                self.show()
+
+            @pytch.when_I_receive("clone")
+            def make_clone(self):
+                pytch.create_clone_of(self)
+
+        class Pear(pytch.Sprite):
+            Costumes = ["yellow-banana.png"]
+
+            @pytch.when_I_receive("ask-via-Banana")
+            def ask_via_Banana(self):
+                answer = Banana.the_original().ask_and_wait("via?")
+                print(f"Pear got {answer}")
+    `);
+
     it("can ask a single question", async () => {
         const project = await import_deindented(`
 
@@ -601,52 +646,8 @@ describe("Ask and wait for answer", () => {
     );
 
     describe("identifies bubble of question", () => {
-        const import_project = () => import_deindented(`
-
-            import pytch
-
-            class Banana(pytch.Sprite):
-                Costumes = ["yellow-banana.png"]
-
-                @pytch.when_I_receive("ask-name")
-                def ask_name(self):
-                    self.ask_and_wait("name?")
-
-                @pytch.when_I_receive("ask-age")
-                def ask_age(self):
-                    self.ask_and_wait("age?")
-
-                @pytch.when_I_receive("talk")
-                def talk(self):
-                    self.say("hello")
-
-                @pytch.when_I_receive("repeat")
-                def repeat(self):
-                    self.say("name?")
-
-                @pytch.when_I_receive("hide")
-                def hide_self(self):
-                    self.hide()
-
-                @pytch.when_I_receive("show")
-                def show_self(self):
-                    self.show()
-
-                @pytch.when_I_receive("clone")
-                def make_clone(self):
-                    pytch.create_clone_of(self)
-
-            class Pear(pytch.Sprite):
-                Costumes = ["yellow-banana.png"]
-
-                @pytch.when_I_receive("ask-via-Banana")
-                def ask_via_Banana(self):
-                    answer = Banana.the_original().ask_and_wait("via?")
-                    print(f"Pear got {answer}")
-        `);
-
         it("when sprite says something else", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "ask-name");
             assertLiveQuestionInBubble(project, "name?");
             broadcast_and_step(project, "talk");
@@ -655,7 +656,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("when sprite repeats question", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "ask-name");
             broadcast_and_step(project, "repeat");
             assert_bubble_contents(project, ["name?"]);
@@ -663,7 +664,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("when sprite is hidden and shown", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "ask-name");
             broadcast_and_step(project, "hide");
             assertLiveQuestionBubbleAbsent(project, "name?");
@@ -672,7 +673,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("when sprite is cloned", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "ask-name");
             const { prompt } = project.maybe_live_question();
 
@@ -691,7 +692,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("when two scripts on sprite ask", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "ask-name");
             broadcast_and_step(project, "ask-age");
             assert_bubble_contents(project, ["age?"]);
@@ -703,7 +704,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("when asking via another sprite", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "ask-via-Banana");
             assertLiveQuestionInBubble(project, "via?");
             answer_live_question(project, "Ben");
@@ -712,7 +713,7 @@ describe("Ask and wait for answer", () => {
         });
 
         it("when asking via another, hidden, sprite", async () => {
-            const project = await import_project();
+            const project = await import_visible_asker();
             broadcast_and_step(project, "hide");
             broadcast_and_step(project, "ask-via-Banana");
             assertLiveQuestionInAnswerBox(project, "via?");
