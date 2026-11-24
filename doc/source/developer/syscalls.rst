@@ -74,7 +74,9 @@ unregister-running-instance — ``delete_this_clone()``
 
 ask-and-wait-for-answer — ``ask_and_wait()``
   Requests that the given question be asked, and puts the thread to
-  sleep awaiting-answer-to-question.
+  sleep awaiting-answer-to-question.  The internal function
+  ``_ask_in_speech_bubble_and_wait()`` also makes this syscall, for a
+  question whose prompt is already shown in a speech bubble.
 
 show-object-attribute — ``show_variable()``
   Add an attribute of an object to the list of “attribute watchers”;
