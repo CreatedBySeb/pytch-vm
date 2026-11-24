@@ -264,16 +264,8 @@ describe("Ask and wait for answer", () => {
     });
 
     it("abandons questions on red-stop", async () => {
-        const project = await import_deindented(`
-
-            import pytch
-            class Interviewer(pytch.Sprite):
-                @pytch.when_I_receive("ask")
-                def ask_name(self):
-                    name = self.ask_and_wait("name?")
-        `);
-
-        broadcast_and_step(project, "ask");
+        const project = await import_invisible_askers();
+        broadcast_and_step(project, "ask-name");
         assertLiveQuestionInAnswerBox(project, "name?");
 
         project.on_red_stop_clicked();
