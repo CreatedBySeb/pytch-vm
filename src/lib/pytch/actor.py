@@ -264,6 +264,10 @@ class Actor(metaclass=ActorMeta):
     def _clear_speech(self):
         self._speech = (_new_speech_id(), "say", "")
 
+    def _clear_speech_if_current(self, speech_id):
+        if self._speech[0] == speech_id:
+            self._clear_speech()
+
     def _renew_speech_id(self):
         _, kind, text = self._speech
         self._speech = (_new_speech_id(), kind, text)
@@ -583,8 +587,7 @@ class Sprite(Actor, metaclass=SpriteMeta):
         speech_id = self._speech[0]
         wait_seconds(seconds)
         # Only erase utterance if it's ours:
-        if self._speech[0] == speech_id:
-            self._clear_speech()
+        self._clear_speech_if_current(speech_id)
 
     def ask_and_wait(self, prompt):
         "(QUESTION) Ask question; wait for and return user's answer"
@@ -592,10 +595,11 @@ class Sprite(Actor, metaclass=SpriteMeta):
             raise ValueError("the question must be a string")
         if self._shown:
             self.say(prompt)
+            speech_id = self._speech[0]
             answer = ask_and_wait(None)
-            # Scratch clears speech even if the prompt isn't the live
-            # speech bubble; do likewise.
-            self._clear_speech()
+            # Only erase utterance if it's ours.  (Scratch clears speech
+            # even if the prompt isn't the live speech bubble.)
+            self._clear_speech_if_current(speech_id)
             return answer
         else:
             return ask_and_wait(prompt)

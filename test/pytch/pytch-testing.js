@@ -542,6 +542,17 @@ const assert_n_speaker_ids = (project, exp_n_speakers) => {
                  `expected ${exp_n_speakers} speakers but got ${n_speakers}`);
 };
 
+const assert_bubble_contents = (project, exp_bubbles) => {
+    const got_instructions = project.rendering_instructions();
+    const got_bubbles = got_instructions.filter(
+        i => i.kind === "RenderSpeechBubble"
+    ).map(
+        i => i.content
+    );
+    got_bubbles.sort();
+    assert.deepStrictEqual(got_bubbles, exp_bubbles);
+};
+
 const assert_has_bbox = (
     label,
     actor_instance,
@@ -696,6 +707,19 @@ const assertLiveQuestion = (project, exp_prompt) => {
     );
 
     assert.strictEqual(question.prompt, exp_prompt);
+};
+
+// Answer the live question, as reported by running a frame, and then
+// run another frame to give the asking script a chance to run.
+const answer_live_question = (project, answer) => {
+    const { maybe_live_question } = project.one_frame();
+    assert.notStrictEqual(
+        maybe_live_question, null,
+        "expecting a live question but got none"
+    );
+
+    project.accept_question_answer(maybe_live_question.id, answer);
+    one_frame(project);
 };
 
 
@@ -890,6 +914,7 @@ module.exports = {
     assert_renders_as,
     SpeechAssertions,
     assert_n_speaker_ids,
+    assert_bubble_contents,
     assert_has_bbox,
     assertSyntaxError,
     assertTigerPythonAnalysis,
@@ -897,6 +922,7 @@ module.exports = {
     assertBuildErrorFun,
     assertNoLiveQuestion,
     assertLiveQuestion,
+    answer_live_question,
     py_getattr,
     js_getattr,
     call_method,
