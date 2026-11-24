@@ -719,4 +719,197 @@ describe("Ask and wait for answer", () => {
             assert_bubble_contents(project, []);
         });
     });
+
+    describe("cancels questions of deleted clones", () => {
+        // Broadcast "clone" to make one clone of each of Banana and Pear.
+        const import_project = async () => {
+            const project = await import_deindented(`
+
+                import pytch
+
+                class Fruit(pytch.Sprite):
+                    Costumes = ["yellow-banana.png"]
+
+                    def is_clone(self):
+                        return self is not self.the_original()
+
+                    @pytch.when_I_receive("clone")
+                    def make_clone(self):
+                        pytch.create_clone_of(self)
+
+                    def ask(self, asker, question):
+                        answer = asker.ask_and_wait(question)
+                        print(f"{question} {answer}")
+
+                class Banana(Fruit):
+                    @pytch.when_I_receive("banana-clone-asks")
+                    def clone_asks(self):
+                        if self.is_clone():
+                            self.ask(self, "banana?")
+
+                    @pytch.when_I_receive("banana-clone-asks-via-pear")
+                    def clone_asks_via_pear(self):
+                        if self.is_clone():
+                            self.ask(Pear.the_original(), "via-pear?")
+
+                    @pytch.when_I_receive("banana-asks-via-pear-clone")
+                    def asks_via_pear_clone(self):
+                        if not self.is_clone():
+                            self.ask(Pear.all_clones()[0], "via-pear-clone?")
+
+                    @pytch.when_I_receive("delete-banana")
+                    def delete(self):
+                        self.delete_this_clone()
+
+                class Pear(Fruit):
+                    @pytch.when_I_receive("pear-asks")
+                    def original_asks(self):
+                        if not self.is_clone():
+                            self.ask(self, "pear?")
+
+                    @pytch.when_I_receive("pear-clone-asks")
+                    def clone_asks(self):
+                        if self.is_clone():
+                            self.ask(self, "pear-clone?")
+
+                    @pytch.when_I_receive("pear-talks")
+                    def talk(self):
+                        if not self.is_clone():
+                            self.say("hello")
+
+                    @pytch.when_I_receive("delete-pear")
+                    def delete(self):
+                        self.delete_this_clone()
+            `);
+
+            broadcast_and_step(project, "clone");
+            many_frames(project, 2);
+
+            ["Banana", "Pear"].forEach(name => {
+                const actor = project.actor_by_class_name(name);
+                assert.strictEqual(actor.instances.length, 2);
+            });
+
+            return project;
+        };
+
+        // After everything else, check that all scripts have finished.
+        const assert_stdout_and_finished = (project, exp_stdout) => {
+            many_frames(project, 5);
+            assertNoLiveQuestion(project);
+            assert_bubble_contents(project, []);
+            assert.strictEqual(project.threads_info().length, 0);
+            assert.equal(pytch_stdout.drain_stdout(), exp_stdout);
+        };
+
+        it("sole question", async () => {
+            const project = await import_project();
+            broadcast_and_step(project, "banana-clone-asks");
+            assertLiveQuestionInBubble(project, "banana?");
+            broadcast_and_step(project, "delete-banana");
+            assertNoLiveQuestion(project);
+            assert_stdout_and_finished(project, "");
+        });
+
+        it("live question, with another queued", async () => {
+            const project = await import_project();
+            broadcast_and_step(project, "banana-clone-asks");
+            broadcast_and_step(project, "pear-asks");
+            assertLiveQuestionInBubble(project, "banana?");
+            assert_bubble_contents(project, ["banana?", "pear?"]);
+            broadcast_and_step(project, "delete-banana");
+            assertLiveQuestionInBubble(project, "pear?");
+            assert_bubble_contents(project, ["pear?"]);
+            answer_live_question(project, "yes");
+            assert_stdout_and_finished(project, "pear? yes\n");
+        });
+
+        it("queued question", async () => {
+            const project = await import_project();
+            broadcast_and_step(project, "pear-asks");
+            broadcast_and_step(project, "banana-clone-asks");
+            assert.strictEqual(project.unanswered_questions.length, 2);
+            broadcast_and_step(project, "delete-banana");
+            assert.strictEqual(project.unanswered_questions.length, 1);
+            assertLiveQuestionInBubble(project, "pear?");
+            answer_live_question(project, "yes");
+            assert_stdout_and_finished(project, "pear? yes\n");
+        });
+
+        it("next question, in frame of answer", async () => {
+            const project = await import_project();
+            broadcast_and_step(project, "pear-asks");
+            broadcast_and_step(project, "banana-clone-asks");
+            broadcast_and_step(project, "pear-clone-asks");
+            assert.strictEqual(project.unanswered_questions.length, 3);
+
+            const { maybe_live_question } = project.one_frame();
+            project.accept_question_answer(maybe_live_question.id, "yes");
+            broadcast_and_step(project, "delete-banana");
+            assertLiveQuestionInBubble(project, "pear-clone?");
+            answer_live_question(project, "no");
+            assert_stdout_and_finished(project, "pear? yes\npear-clone? no\n");
+        });
+
+        it("not if answered in same frame", async () => {
+            const project = await import_project();
+            broadcast_and_step(project, "banana-clone-asks");
+            const { maybe_live_question } = project.one_frame();
+            project.accept_question_answer(maybe_live_question.id, "yes");
+            broadcast_and_step(project, "delete-banana");
+            assert_stdout_and_finished(project, "banana? yes\n");
+        });
+
+        it("and then rejects answer", async () => {
+            const project = await import_project();
+            broadcast_and_step(project, "banana-clone-asks");
+            const { maybe_live_question: question } = project.one_frame();
+            broadcast_and_step(project, "pear-asks");
+            broadcast_and_step(project, "delete-banana");
+
+            const answer_question = () =>
+                project.accept_question_answer(question.id, "yes");
+            const error_matches = (err) => {
+                assert.match(err.toString(), /most recently reported/);
+                return true;
+            };
+
+            // Once with a different question live, and once with none.
+            assert.throws(answer_question, error_matches);
+            answer_live_question(project, "yes");
+            assert.throws(answer_question, error_matches);
+
+            assert_stdout_and_finished(project, "pear? yes\n");
+        });
+
+        it("not if bubble's clone deleted", async () => {
+            const project = await import_project();
+            broadcast_and_step(project, "banana-asks-via-pear-clone");
+            assertLiveQuestionInBubble(project, "via-pear-clone?");
+            broadcast_and_step(project, "delete-pear");
+            assertLiveQuestionBubbleAbsent(project, "via-pear-clone?");
+            answer_live_question(project, "yes");
+            assert_stdout_and_finished(project, "via-pear-clone? yes\n");
+        });
+
+        it("and clears bubble on other sprite", async () => {
+            const project = await import_project();
+            broadcast_and_step(project, "banana-clone-asks-via-pear");
+            assertLiveQuestionInBubble(project, "via-pear?");
+            broadcast_and_step(project, "delete-banana");
+            assert_bubble_contents(project, []);
+            assert_stdout_and_finished(project, "");
+        });
+
+        it("but leaves later bubble on other sprite", async () => {
+            const project = await import_project();
+            broadcast_and_step(project, "banana-clone-asks-via-pear");
+            broadcast_and_step(project, "pear-talks");
+            assert_bubble_contents(project, ["hello"]);
+            broadcast_and_step(project, "delete-banana");
+            many_frames(project, 5);
+            assertNoLiveQuestion(project);
+            assert_bubble_contents(project, ["hello"]);
+        });
+    });
 });
