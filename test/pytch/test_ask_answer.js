@@ -163,36 +163,19 @@ describe("Ask and wait for answer", () => {
     });
 
     it("queues near-simultaneous questions", async () => {
-        const project = await import_deindented(`
-
-            import pytch
-
-            class Banana(pytch.Sprite):
-                Costumes = []  # Invisible, so prompt is in question itself
-                @pytch.when_I_receive("banana-ask")
-                def ask_name(self):
-                    name = self.ask_and_wait("name?")
-                    print(f"Hello {name}!")
-
-            class Pear(pytch.Sprite):
-                Costumes = []
-                @pytch.when_I_receive("pear-ask")
-                def ask_age(self):
-                    age = self.ask_and_wait("age?")
-                    print(f"You are {age}")
-        `);
+        const project = await import_invisible_askers();
 
         // Initially there should be no question being asked.
         many_frames(project, 5);
         assertNoLiveQuestion(project);
 
         // Launch the banana question; should be asked immediately.
-        broadcast_and_step(project, "banana-ask");
+        broadcast_and_step(project, "ask-name");
         assertLiveQuestionInAnswerBox(project, "name?");
 
         // Launch the pear question; should be queued behind still-active banana
         // question, blocking the Pear's thread and so giving no new output.
-        project.do_synthetic_broadcast("pear-ask")
+        project.do_synthetic_broadcast("ask-age")
         many_frames(project, 5);
         assertLiveQuestionInAnswerBox(project, "name?");
         assert.equal(pytch_stdout.drain_stdout(), "");
