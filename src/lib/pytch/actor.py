@@ -55,6 +55,8 @@ class _IdGenerator:
 # This allows say_for_seconds() to only erase the current utterance if
 # it's the utterance which that invocation of say_for_seconds() put
 # there.
+#
+# Every assignment to an Actor's "_speech" must use a new ID.
 _new_speech_id = _IdGenerator()
 
 
