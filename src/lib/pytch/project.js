@@ -1562,11 +1562,32 @@ var $builtinmodule = function (name) {
     // queue", but perhaps one day we might be able to ask more than one
     // question at once, and also there might be some advantage to having the
     // knowledge in the UserQuestion itself.
+    //
+    // The "prompt" of a UserQuestion is a QuestionPrompt.  In TypeScript
+    // notation:
+    //
+    //     type IntendedPromptLocation =
+    //       | { kind: "answer-box" }
+    //       | { kind: "speech-bubble"; speech_id: number };
+    //
+    //     type QuestionPrompt =
+    //       | { kind: "none" }
+    //       | {
+    //           kind: "text";
+    //           text: string;
+    //           intended_location: IntendedPromptLocation;
+    //         };
+    //
+    // The "intended location" is decided once, when the question is asked.
+    // The speech bubble with the given speech_id might not exist by the time
+    // a frame is rendered, for example if the sprite has been hidden or has
+    // said something else.  The client should look for that speech_id in the
+    // RenderSpeechBubble instructions.
 
     class UserQuestion {
         constructor(prompt) {
             this.id = UserQuestion.next_id();
-            this.prompt = prompt;  // JavaScript string or null
+            this.prompt = prompt;  // QuestionPrompt
             this.state = UserQuestion.State.WAITING_TO_BE_ASKED;
             this.value = null;  // Python string object (once set)
         }

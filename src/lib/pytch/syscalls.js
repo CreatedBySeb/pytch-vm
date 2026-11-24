@@ -461,7 +461,7 @@ var $builtinmodule = function (name) {
                 throw new Sk.builtin.TypeError(
                     "ask_and_wait(): question must be a string or None");
 
-            const prompt = text;
+            const prompt = question_prompt(text, { kind: "answer-box" });
             return new_pytch_suspension("ask-and-wait-for-answer", { prompt });
         },
         `(QUESTION) Ask question; wait for and return user's answer`,
