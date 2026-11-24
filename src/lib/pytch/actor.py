@@ -262,6 +262,10 @@ class Actor(metaclass=ActorMeta):
     def _clear_speech(self):
         self._speech = (_new_speech_id(), "say", "")
 
+    def _renew_speech_id(self):
+        _, kind, text = self._speech
+        self._speech = (_new_speech_id(), kind, text)
+
     def stop_all_sounds(self):
         "() Stop all currently-playing sounds"
         stop_all_sounds()
