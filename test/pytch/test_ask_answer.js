@@ -42,6 +42,10 @@ describe("Ask and wait for answer", () => {
             def ask_age(self):
                 self.ask_and_wait("age?")
 
+            @pytch.when_I_receive("ask-blank")
+            def ask_blank(self):
+                self.ask_and_wait(" ")
+
             @pytch.when_I_receive("talk")
             def talk(self):
                 self.say("hello")
@@ -563,18 +567,8 @@ describe("Ask and wait for answer", () => {
     });
 
     it("treats whitespace as prompt", async () => {
-        const project = await import_deindented(`
-
-            import pytch
-            class Banana(pytch.Sprite):
-                Costumes = ["yellow-banana.png"]
-
-                @pytch.when_I_receive("ask")
-                def ask(self):
-                    self.ask_and_wait(" ")
-        `);
-
-        broadcast_and_step(project, "ask");
+        const project = await import_visible_asker();
+        broadcast_and_step(project, "ask-blank");
         assertLiveQuestionInBubble(project, " ");
     });
 
