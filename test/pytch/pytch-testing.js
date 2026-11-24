@@ -720,6 +720,38 @@ const assertLiveQuestionInAnswerBox = (project, exp_text) => {
     });
 };
 
+// Assert that there is a live question with the given text as prompt, and
+// that exactly one speech bubble is the one intended to show that prompt.
+const assertLiveQuestionInBubble = (project, exp_text) => {
+    const bubbles = project.rendering_instructions().filter(
+        i => i.kind === "RenderSpeechBubble" && i.content === exp_text
+    );
+    assert.strictEqual(bubbles.length, 1);
+
+    assertLiveQuestionPrompt(project, {
+        kind: "text",
+        text: exp_text,
+        intended_location: {
+            kind: "speech-bubble",
+            speech_id: bubbles[0].speech_id,
+        },
+    });
+};
+
+// Assert that there is a live question with the given text as prompt,
+// intended to be shown in a speech bubble, but that bubble is absent.
+const assertLiveQuestionBubbleAbsent = (project, exp_text) => {
+    const { prompt } = project.maybe_live_question();
+    assert.strictEqual(prompt.text, exp_text);
+    assert.strictEqual(prompt.intended_location.kind, "speech-bubble");
+
+    const { speech_id } = prompt.intended_location;
+    const bubbles = project.rendering_instructions().filter(
+        i => i.kind === "RenderSpeechBubble" && i.speech_id === speech_id
+    );
+    assert.strictEqual(bubbles.length, 0);
+};
+
 // Answer the live question, as reported by running a frame, and then
 // run another frame to give the asking script a chance to run.
 const answer_live_question = (project, answer) => {
@@ -934,6 +966,8 @@ module.exports = {
     assertNoLiveQuestion,
     assertLiveQuestionInAnswerBox,
     assertLiveQuestionPrompt,
+    assertLiveQuestionInBubble,
+    assertLiveQuestionBubbleAbsent,
     answer_live_question,
     py_getattr,
     js_getattr,
