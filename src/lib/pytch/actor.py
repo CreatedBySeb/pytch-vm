@@ -595,10 +595,11 @@ class Sprite(Actor, metaclass=SpriteMeta):
             raise ValueError("the question must be a string")
         if self._shown:
             self.say(prompt)
+            speech_id = self._speech[0]
             answer = ask_and_wait(None)
-            # Scratch clears speech even if the prompt isn't the live
-            # speech bubble; do likewise.
-            self._clear_speech()
+            # Only erase utterance if it's ours.  (Scratch clears speech
+            # even if the prompt isn't the live speech bubble.)
+            self._clear_speech_if_current(speech_id)
             return answer
         else:
             return ask_and_wait(prompt)
