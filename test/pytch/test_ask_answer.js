@@ -11,6 +11,8 @@ const {
     assertLiveQuestion,
     assertNoLiveQuestion,
     pytch_errors,
+    answer_live_question,
+    assert_bubble_contents,
     SpeechAssertions,
 } = require("./pytch-testing.js");
 configure_mocha();
@@ -252,4 +254,95 @@ describe("Ask and wait for answer", () => {
         });
     });
 
+    describe("clears speech bubble only if still question's", () => {
+        const import_project = () => import_deindented(`
+
+            import pytch
+            class Banana(pytch.Sprite):
+                Costumes = ["yellow-banana.png"]
+
+                @pytch.when_I_receive("ask-name")
+                def ask_name(self):
+                    self.ask_and_wait("name?")
+
+                @pytch.when_I_receive("ask-age")
+                def ask_age(self):
+                    self.ask_and_wait("age?")
+
+                @pytch.when_I_receive("talk")
+                def talk(self):
+                    self.say("hello")
+
+                @pytch.when_I_receive("talk-briefly")
+                def talk_briefly(self):
+                    self.say_for_seconds("mumble", 0.5)
+
+                @pytch.when_I_receive("hide")
+                def hide_self(self):
+                    self.hide()
+
+                @pytch.when_I_receive("show")
+                def show_self(self):
+                    self.show()
+        `);
+
+        it("clears question's bubble", async () => {
+            const project = await import_project();
+            broadcast_and_step(project, "ask-name");
+            assert_bubble_contents(project, ["name?"]);
+            answer_live_question(project, "Ben");
+            assert_bubble_contents(project, []);
+        });
+
+        it("clears question's bubble of hidden sprite", async () => {
+            const project = await import_project();
+            broadcast_and_step(project, "ask-name");
+            broadcast_and_step(project, "hide");
+            assert_bubble_contents(project, []);
+            answer_live_question(project, "Ben");
+            broadcast_and_step(project, "show");
+            assert_bubble_contents(project, []);
+        });
+
+        it("leaves later say()", async () => {
+            const project = await import_project();
+            broadcast_and_step(project, "ask-name");
+            broadcast_and_step(project, "talk");
+            assert_bubble_contents(project, ["hello"]);
+            answer_live_question(project, "Ben");
+            assert_bubble_contents(project, ["hello"]);
+        });
+
+        it("leaves later say_for_seconds()", async () => {
+            const project = await import_project();
+            broadcast_and_step(project, "ask-name");
+            broadcast_and_step(project, "talk-briefly");
+            assert_bubble_contents(project, ["mumble"]);
+            answer_live_question(project, "Ben");
+            assert_bubble_contents(project, ["mumble"]);
+            many_frames(project, 30);
+            assert_bubble_contents(project, []);
+        });
+
+        it("survives end of earlier say_for_seconds()", async () => {
+            const project = await import_project();
+            broadcast_and_step(project, "talk-briefly");
+            broadcast_and_step(project, "ask-name");
+            assert_bubble_contents(project, ["name?"]);
+            many_frames(project, 60);
+            assert_bubble_contents(project, ["name?"]);
+        });
+
+        it("leaves later question", async () => {
+            const project = await import_project();
+            broadcast_and_step(project, "ask-name");
+            broadcast_and_step(project, "ask-age");
+            assert_bubble_contents(project, ["age?"]);
+            answer_live_question(project, "Ben");
+            assert_bubble_contents(project, ["age?"]);
+            answer_live_question(project, "47");
+            assert_bubble_contents(project, []);
+            assertNoLiveQuestion(project);
+        });
+    });
 });
