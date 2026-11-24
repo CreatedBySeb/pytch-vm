@@ -446,12 +446,13 @@ var $builtinmodule = function (name) {
         (py_prompt) => {
             throwIfNoExecutingThread("ask_and_wait");
 
-            const prompt = Sk.ffi.remapToJs(py_prompt);
+            const text = Sk.ffi.remapToJs(py_prompt);
             const prompt_is_not_None = (py_prompt !== Sk.builtin.none.none$);
-            if ((typeof prompt !== "string") && prompt_is_not_None)
+            if ((typeof text !== "string") && prompt_is_not_None)
                 throw new Sk.builtin.TypeError(
                     "ask_and_wait(): question must be a string or None");
 
+            const prompt = text;
             return new_pytch_suspension("ask-and-wait-for-answer", { prompt });
         },
         `(QUESTION) Ask question; wait for and return user's answer`,
