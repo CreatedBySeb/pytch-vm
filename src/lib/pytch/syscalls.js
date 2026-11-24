@@ -442,6 +442,15 @@ var $builtinmodule = function (name) {
         "(ACTOR) Return whether the Actor contains the mouse pointer",
     );
 
+    // Construct a QuestionPrompt (see comment on UserQuestion).  The text can
+    // be null (from Python None).  The empty string means "no prompt", just
+    // as it means "no utterance" for say().
+    const question_prompt = (text, intended_location) => (
+        (text == null || text === "")
+            ? { kind: "none" }
+            : { kind: "text", text, intended_location }
+    );
+
     mod.ask_and_wait = skulpt_function(
         (py_prompt) => {
             throwIfNoExecutingThread("ask_and_wait");
