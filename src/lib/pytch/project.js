@@ -2150,6 +2150,22 @@ var $builtinmodule = function (name) {
             }
         }
 
+        // Clear the speech bubble showing the given question's prompt, if
+        // there still is one.
+        clear_speech_of_question(question) {
+            const { prompt } = question;
+
+            if (prompt.kind !== "text"
+                    || prompt.intended_location.kind !== "speech-bubble")
+                return;
+
+            const { speech_id } = prompt.intended_location;
+            this.actors.forEach(a => a.instances.forEach(i => {
+                if (i.render_speech[0] === speech_id)
+                    i.clear_speech();
+            }));
+        }
+
         maybe_live_question() {
             if (this.unanswered_questions.length > 0) {
                 const live_question = this.unanswered_questions[0];
