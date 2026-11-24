@@ -587,8 +587,7 @@ class Sprite(Actor, metaclass=SpriteMeta):
         speech_id = self._speech[0]
         wait_seconds(seconds)
         # Only erase utterance if it's ours:
-        if self._speech[0] == speech_id:
-            self._clear_speech()
+        self._clear_speech_if_current(speech_id)
 
     def ask_and_wait(self, prompt):
         "(QUESTION) Ask question; wait for and return user's answer"
