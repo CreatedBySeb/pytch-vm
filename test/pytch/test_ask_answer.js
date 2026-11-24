@@ -9,6 +9,9 @@ const {
     many_frames,
     pytch_stdout,
     assertLiveQuestionInAnswerBox,
+    assertLiveQuestionPrompt,
+    assertLiveQuestionInBubble,
+    assertLiveQuestionBubbleAbsent,
     assertNoLiveQuestion,
     pytch_errors,
     answer_live_question,
@@ -203,10 +206,10 @@ describe("Ask and wait for answer", () => {
 
         // Asking a question when shown should put the prompt into a speech
         // bubble on the Sprite asking the question, with the question itself
-        // having no prompt.
+        // referring to that bubble.
         broadcast_and_step(project, "ask-shown");
         assert_speech.is("asking-hidden", true, [["age?", 0, 15]]);
-        assertLiveQuestionInAnswerBox(project, null);
+        assertLiveQuestionInBubble(project, "age?");
 
         // Don't bother answering the second question.
     });
