@@ -10,6 +10,7 @@ const {
     one_frame,
     broadcast_and_step,
     assert_n_speaker_ids,
+    assert_bubble_contents,
     pytch_errors,
     pytch_stdout,
 } = require("./pytch-testing.js");
@@ -200,23 +201,12 @@ describe("Speech bubbles", () => {
                         pytch.stop_all()
             `);
 
-            const assert_bubble_contents = (exp_bubbles) => {
-                const got_instructions = project.rendering_instructions();
-                const got_bubbles = got_instructions.filter(
-                    i => i.kind === "RenderSpeechBubble"
-                ).map(
-                    i => i.content
-                );
-                got_bubbles.sort();
-                assert.deepStrictEqual(got_bubbles, exp_bubbles);
-            };
-
             broadcast_and_step(project, "talk");
-            assert_bubble_contents(["Hello world"]);
+            assert_bubble_contents(project, ["Hello world"]);
 
             spec.action(project);
             one_frame(project);
-            assert_bubble_contents([]);
+            assert_bubble_contents(project, []);
         }));
 
     it("moves speech-bubble with sprite", async () => {
