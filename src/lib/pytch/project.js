@@ -1569,6 +1569,10 @@ var $builtinmodule = function (name) {
             return (this.state === UserQuestion.State.ANSWERED);
         }
 
+        is_cancelled() {
+            return (this.state === UserQuestion.State.CANCELLED);
+        }
+
         is_waiting_for_answer() {
             return (this.state === UserQuestion.State.WAITING_FOR_ANSWER);
         }
@@ -1586,6 +1590,14 @@ var $builtinmodule = function (name) {
             this.value = py_value;
             this.state = UserQuestion.State.ANSWERED;
         }
+
+        // Has no effect if the question has been answered.  This can happen
+        // if stop_all() is called in the frame in which a question's answer
+        // is processed, because that question has not yet been retired.
+        cancel() {
+            if (! this.is_answered())
+                this.state = UserQuestion.State.CANCELLED;
+        }
     }
 
     UserQuestion.next_id = (() => {
@@ -1597,6 +1609,7 @@ var $builtinmodule = function (name) {
         WAITING_TO_BE_ASKED: "waiting-to-be-asked",
         WAITING_FOR_ANSWER: "waiting-for-answer",
         ANSWERED: "answered",
+        CANCELLED: "cancelled",
     };
 
 
@@ -1706,6 +1719,10 @@ var $builtinmodule = function (name) {
             // the queue should either: be being asked by the VM's client; or have
             // received an answer from the VM's client.
             this.unanswered_questions = [];
+
+            // The live question (or null), as most recently reported to the
+            // client by one_frame().
+            this.reported_question = null;
 
             // List of project's 'attribute watchers'.  Every frame, each
             // attribute-watcher causes an attribute to be retrieved from an
@@ -1947,9 +1964,11 @@ var $builtinmodule = function (name) {
             this.cull_watchers_of_deleted_clones();
             this.cull_unregistered_instances();
 
+            this.reported_question = this.maybe_live_question();
+
             const project_state = {
                 exception_was_raised,
-                maybe_live_question: this.maybe_live_question(),
+                maybe_live_question: this.reported_question,
             };
 
             return project_state;
@@ -1958,6 +1977,7 @@ var $builtinmodule = function (name) {
         kill_all_threads_and_extras() {
             this.object_attribute_watchers = [];
             this.thread_groups = [];
+            this.unanswered_questions.forEach(q => q.cancel());
             this.unanswered_questions = [];
             Sk.pytch.sound_manager.stop_all_performances();
         }
@@ -2052,25 +2072,32 @@ var $builtinmodule = function (name) {
             return question;
         }
 
+        // The client finds out about questions only via one_frame(), so any
+        // answer must be to the question most recently reported by
+        // one_frame().
         accept_question_answer(id, value) {
-            if (this.unanswered_questions.length === 0)
-                throw new Sk.builtin.RuntimeError(
-                    "no unanswered questions to accept answer for");
+            const question = this.reported_question;
 
-            let live_question = this.unanswered_questions[0];
-
-            if (id !== live_question.id)
+            if (question == null || question.id !== id) {
+                const reported_id = (question == null) ? "none" : question.id;
                 throw new Sk.builtin.RuntimeError(
-                    `live question has id ${live_question.id} but`
+                    `most recently reported question is ${reported_id} but`
                     + ` accept_question_answer() given id ${id}`);
+            }
 
             if (typeof value !== "string")
                 throw new Sk.builtin.RuntimeError(
                     "answers to questions must be strings");
 
+            // If the question was cancelled (e.g., by red-stop) after being
+            // reported to the client, ignore the answer.
+            if (question.is_cancelled())
+                return;
+
             const py_value = new Sk.builtin.str(value);
 
-            live_question.set_answer(py_value);
+            // This throws an error unless question is "waiting-for-answer".
+            question.set_answer(py_value);
         }
 
         maybe_retire_answered_question() {

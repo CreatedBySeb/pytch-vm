@@ -345,4 +345,130 @@ describe("Ask and wait for answer", () => {
             assertNoLiveQuestion(project);
         });
     });
+
+    describe("accepts answer only to reported question", () => {
+        const import_project = () => import_deindented(`
+
+            import pytch
+            class Banana(pytch.Sprite):
+                Costumes = []
+
+                @pytch.when_I_receive("ask-name")
+                def ask_name(self):
+                    name = self.ask_and_wait("name?")
+                    print(f"Hello {name}!")
+
+                @pytch.when_I_receive("ask-age")
+                def ask_age(self):
+                    age = self.ask_and_wait("age?")
+                    print(f"You are {age}")
+
+                @pytch.when_I_receive("ask-then-stop")
+                def ask_then_stop(self):
+                    self.ask_and_wait("name?")
+                    pytch.stop_all()
+        `);
+
+        const ask_question = (project, message) => {
+            project.do_synthetic_broadcast(message);
+            const { maybe_live_question } = project.one_frame();
+            return maybe_live_question;
+        };
+
+        const assert_rejects_answer = (project, id) => {
+            assert.throws(
+                () => project.accept_question_answer(id, "Ben"),
+                (err) => {
+                    assert.match(err.toString(), /most recently reported/);
+                    return true;
+                }
+            );
+        };
+
+        it("rejects if never reported any question", async () => {
+            const project = await import_project();
+            assert_rejects_answer(project, 12345);
+            one_frame(project);
+            assert_rejects_answer(project, 12345);
+        });
+
+        it("rejects unknown id", async () => {
+            const project = await import_project();
+            const question = ask_question(project, "ask-name");
+            assert_rejects_answer(project, question.id + 1000);
+            assertLiveQuestion(project, "name?");
+        });
+
+        it("rejects queued question", async () => {
+            const project = await import_project();
+            ask_question(project, "ask-name");
+            ask_question(project, "ask-age");
+            assert.strictEqual(project.unanswered_questions.length, 2);
+            assert_rejects_answer(project, project.unanswered_questions[1].id);
+            assertLiveQuestion(project, "name?");
+        });
+
+        it("rejects second answer before next frame", async () => {
+            const project = await import_project();
+            const question = ask_question(project, "ask-name");
+            project.accept_question_answer(question.id, "Ben");
+            assert.throws(
+                () => project.accept_question_answer(question.id, "Ben"),
+                (err) => {
+                    assert.match(err.toString(), /waiting-for-answer/);
+                    return true;
+                }
+            );
+        });
+
+        it("rejects second answer after next frame", async () => {
+            const project = await import_project();
+            const question = ask_question(project, "ask-name");
+            project.accept_question_answer(question.id, "Ben");
+            one_frame(project);
+            assert.equal(pytch_stdout.drain_stdout(), "Hello Ben!\n");
+            assert_rejects_answer(project, question.id);
+        });
+
+        it("rejects non-string answer", async () => {
+            const project = await import_project();
+            const question = ask_question(project, "ask-name");
+            assert.throws(
+                () => project.accept_question_answer(question.id, 42),
+                (err) => {
+                    assert.match(err.toString(), /must be strings/);
+                    return true;
+                }
+            );
+        });
+
+        it("ignores answer just after red-stop", async () => {
+            const project = await import_project();
+            const question = ask_question(project, "ask-name");
+            project.on_red_stop_clicked();
+            assert.ok(question.is_cancelled());
+            project.accept_question_answer(question.id, "Ben");
+            assert.ok(question.is_cancelled());
+            many_frames(project, 5);
+            assertNoLiveQuestion(project);
+            assert.equal(pytch_stdout.drain_stdout(), "");
+        });
+
+        it("rejects answer when red-stop has been reported", async () => {
+            const project = await import_project();
+            const question = ask_question(project, "ask-name");
+            project.on_red_stop_clicked();
+            one_frame(project);
+            assert_rejects_answer(project, question.id);
+        });
+
+        it("handles stop_all() in frame of answer", async () => {
+            const project = await import_project();
+            const question = ask_question(project, "ask-then-stop");
+            project.accept_question_answer(question.id, "Ben");
+            one_frame(project);
+            assertNoLiveQuestion(project);
+            assert_rejects_answer(project, question.id);
+        });
+    });
 });
