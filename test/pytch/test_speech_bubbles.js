@@ -300,6 +300,14 @@ describe("Speech bubbles", () => {
         assert.deepStrictEqual(speech_0.slice(1), ["say", "Hello world"]);
         assert.deepStrictEqual(speech_1.slice(1), ["say", "Hello world"]);
         assert.notStrictEqual(speech_0[0], speech_1[0]);
+
+        const speech_ids = project.rendering_instructions().filter(
+            i => i.kind === "RenderSpeechBubble"
+        ).map(
+            i => i.speech_id
+        );
+        assert.strictEqual(speech_ids.length, 2);
+        assert.notStrictEqual(speech_ids[0], speech_ids[1]);
     });
 
     it("rejects non-numeric duration argument", async () => {
