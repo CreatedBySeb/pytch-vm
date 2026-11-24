@@ -710,14 +710,14 @@ const assertLiveQuestionPrompt = (project, exp_prompt) => {
     assert.deepStrictEqual(question.prompt, exp_prompt);
 };
 
-const assertLiveQuestion = (project, exp_prompt) => {
-    const question = project.maybe_live_question();
-    assert.notStrictEqual(
-        question, null,
-        "expecting a live question but got none"
-    );
-
-    assert.strictEqual(question.prompt, exp_prompt);
+// Assert that there is a live question with the given text as prompt,
+// intended to be shown in the answer-box.
+const assertLiveQuestionInAnswerBox = (project, exp_text) => {
+    assertLiveQuestionPrompt(project, {
+        kind: "text",
+        text: exp_text,
+        intended_location: { kind: "answer-box" },
+    });
 };
 
 // Answer the live question, as reported by running a frame, and then
@@ -932,7 +932,7 @@ module.exports = {
     assertBuildError,
     assertBuildErrorFun,
     assertNoLiveQuestion,
-    assertLiveQuestion,
+    assertLiveQuestionInAnswerBox,
     assertLiveQuestionPrompt,
     answer_live_question,
     py_getattr,

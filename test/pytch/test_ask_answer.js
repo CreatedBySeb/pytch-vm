@@ -8,7 +8,7 @@ const {
     broadcast_and_step,
     many_frames,
     pytch_stdout,
-    assertLiveQuestion,
+    assertLiveQuestionInAnswerBox,
     assertNoLiveQuestion,
     pytch_errors,
     answer_live_question,
@@ -43,13 +43,13 @@ describe("Ask and wait for answer", () => {
         // Question should immediately be asked; execution should be blocked in
         // the first ask/answer, meaning nothing has been printed yet.
         broadcast_and_step(project, "ask");
-        assertLiveQuestion(project, "name?");
+        assertLiveQuestionInAnswerBox(project, "name?");
         assert.equal(pytch_stdout.drain_stdout(), "");
 
         // If the user does nothing for a bit, the above claims should both
         // still hold.
         many_frames(project, 5);
-        assertLiveQuestion(project, "name?");
+        assertLiveQuestionInAnswerBox(project, "name?");
         assert.equal(pytch_stdout.drain_stdout(), "");
 
         // The proper API is to be given the info on the live question from
@@ -62,12 +62,12 @@ describe("Ask and wait for answer", () => {
         project.accept_question_answer(live_question_0.id, "Ben");
         one_frame(project);
         assert.equal(pytch_stdout.drain_stdout(), "Hello Ben!\n");
-        assertLiveQuestion(project, "age?");
+        assertLiveQuestionInAnswerBox(project, "age?");
 
         // If the user does nothing for a bit, then nothing further should be
         // printed, and the live question should still be "age?"
         many_frames(project, 5);
-        assertLiveQuestion(project, "age?");
+        assertLiveQuestionInAnswerBox(project, "age?");
         assert.equal(pytch_stdout.drain_stdout(), "");
 
         // When we answer that question, we should see the new output,
@@ -105,13 +105,13 @@ describe("Ask and wait for answer", () => {
 
         // Launch the banana question; should be asked immediately.
         broadcast_and_step(project, "banana-ask");
-        assertLiveQuestion(project, "name?");
+        assertLiveQuestionInAnswerBox(project, "name?");
 
         // Launch the pear question; should be queued behind still-active banana
         // question, blocking the Pear's thread and so giving no new output.
         project.do_synthetic_broadcast("pear-ask")
         many_frames(project, 5);
-        assertLiveQuestion(project, "name?");
+        assertLiveQuestionInAnswerBox(project, "name?");
         assert.equal(pytch_stdout.drain_stdout(), "");
 
         // Answer the banana's question; should immediately see the output and
@@ -120,7 +120,7 @@ describe("Ask and wait for answer", () => {
         project.accept_question_answer(live_question_0.id, "Ben");
         one_frame(project);
         assert.equal(pytch_stdout.drain_stdout(), "Hello Ben!\n");
-        assertLiveQuestion(project, "age?");
+        assertLiveQuestionInAnswerBox(project, "age?");
 
         // Answer the pear's question; should see the output and no further
         // question.
@@ -195,7 +195,7 @@ describe("Ask and wait for answer", () => {
         // itself, so no speech bubble should happen.
         broadcast_and_step(project, "ask-hidden");
         assert_speech.is("asking-hidden", false, []);
-        assertLiveQuestion(project, "name?");
+        assertLiveQuestionInAnswerBox(project, "name?");
 
         let { maybe_live_question: live_question } = project.one_frame();
         project.accept_question_answer(live_question.id, "Ben");
@@ -206,7 +206,7 @@ describe("Ask and wait for answer", () => {
         // having no prompt.
         broadcast_and_step(project, "ask-shown");
         assert_speech.is("asking-hidden", true, [["age?", 0, 15]]);
-        assertLiveQuestion(project, null);
+        assertLiveQuestionInAnswerBox(project, null);
 
         // Don't bother answering the second question.
     });
@@ -222,7 +222,7 @@ describe("Ask and wait for answer", () => {
         `);
 
         broadcast_and_step(project, "ask");
-        assertLiveQuestion(project, "name?");
+        assertLiveQuestionInAnswerBox(project, "name?");
 
         project.on_red_stop_clicked();
         one_frame(project);
@@ -247,7 +247,7 @@ describe("Ask and wait for answer", () => {
             `);
 
             broadcast_and_step(project, "ask");
-            assertLiveQuestion(project, "name?");
+            assertLiveQuestionInAnswerBox(project, "name?");
 
             broadcast_and_step(project, "halt");
             assertNoLiveQuestion(project);
@@ -396,7 +396,7 @@ describe("Ask and wait for answer", () => {
             const project = await import_project();
             const question = ask_question(project, "ask-name");
             assert_rejects_answer(project, question.id + 1000);
-            assertLiveQuestion(project, "name?");
+            assertLiveQuestionInAnswerBox(project, "name?");
         });
 
         it("rejects queued question", async () => {
@@ -405,7 +405,7 @@ describe("Ask and wait for answer", () => {
             ask_question(project, "ask-age");
             assert.strictEqual(project.unanswered_questions.length, 2);
             assert_rejects_answer(project, project.unanswered_questions[1].id);
-            assertLiveQuestion(project, "name?");
+            assertLiveQuestionInAnswerBox(project, "name?");
         });
 
         it("rejects second answer before next frame", async () => {
