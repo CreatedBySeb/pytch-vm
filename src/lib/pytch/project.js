@@ -1720,6 +1720,10 @@ var $builtinmodule = function (name) {
             // received an answer from the VM's client.
             this.unanswered_questions = [];
 
+            // The live question (or null), as most recently reported to the
+            // client by one_frame().
+            this.reported_question = null;
+
             // List of project's 'attribute watchers'.  Every frame, each
             // attribute-watcher causes an attribute to be retrieved from an
             // object, as specified by that watcher.  The object's attribute's
@@ -1960,9 +1964,11 @@ var $builtinmodule = function (name) {
             this.cull_watchers_of_deleted_clones();
             this.cull_unregistered_instances();
 
+            this.reported_question = this.maybe_live_question();
+
             const project_state = {
                 exception_was_raised,
-                maybe_live_question: this.maybe_live_question(),
+                maybe_live_question: this.reported_question,
             };
 
             return project_state;
