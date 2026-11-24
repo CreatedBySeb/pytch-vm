@@ -1173,7 +1173,10 @@ var $builtinmodule = function (name) {
 
             case "ask-and-wait-for-answer": {
                 const { prompt } = syscall_args;
-                const question = this.parent_project.enqueue_question(prompt);
+                const question = this.parent_project.enqueue_question(
+                    prompt,
+                    this.actor_instance
+                );
 
                 this.state = Thread.State.AWAITING_ANSWER_TO_QUESTION;
                 this.sleeping_on = question;
@@ -1585,9 +1588,15 @@ var $builtinmodule = function (name) {
     // RenderSpeechBubble instructions.
 
     class UserQuestion {
-        constructor(prompt) {
+        constructor(prompt, thread_actor_instance) {
             this.id = UserQuestion.next_id();
             this.prompt = prompt;  // QuestionPrompt
+
+            // The instance whose thread is waiting for the answer.  This is
+            // not necessarily the instance with the speech bubble, because
+            // a script on one sprite can call ask_and_wait() on another.
+            this.thread_actor_instance = thread_actor_instance;
+
             this.state = UserQuestion.State.WAITING_TO_BE_ASKED;
             this.value = null;  // Python string object (once set)
         }
@@ -1988,6 +1997,7 @@ var $builtinmodule = function (name) {
                 this.on_red_stop_clicked();
 
             this.maybe_retire_answered_question();
+            this.cull_questions_of_deleted_clones();
             this.cull_watchers_of_deleted_clones();
             this.cull_unregistered_instances();
 
@@ -2087,8 +2097,8 @@ var $builtinmodule = function (name) {
             return map_concat(tg => tg.threads_info(), this.thread_groups);
         }
 
-        enqueue_question(prompt) {
-            const question = new UserQuestion(prompt);
+        enqueue_question(prompt, thread_actor_instance) {
+            const question = new UserQuestion(prompt, thread_actor_instance);
             this.unanswered_questions.push(question);
 
             // Ask immediately if queue was previously empty, i.e., if this
@@ -2139,6 +2149,47 @@ var $builtinmodule = function (name) {
                         this.unanswered_questions[0].set_being_asked();
                 }
             }
+        }
+
+        // If a clone has been deleted, its threads will be killed, and so
+        // nothing will be waiting for the answers to their questions.
+        //
+        // Must be called after maybe_retire_answered_question(), to avoid
+        // an answered question going back to waiting for an answer.
+        cull_questions_of_deleted_clones() {
+            const should_keep = (
+                q => q.thread_actor_instance.py_object_is_registered);
+
+            this.unanswered_questions
+                .filter(q => ! should_keep(q))
+                .forEach(q => {
+                    q.cancel();
+                    this.clear_speech_of_question(q);
+                });
+
+            this.unanswered_questions
+                = this.unanswered_questions.filter(should_keep);
+
+            // The previously live question might have been removed.  (This
+            // has no effect if the live question is unchanged.)
+            if (this.unanswered_questions.length > 0)
+                this.unanswered_questions[0].set_being_asked();
+        }
+
+        // Clear the speech bubble showing the given question's prompt, if
+        // there still is one.
+        clear_speech_of_question(question) {
+            const { prompt } = question;
+
+            if (prompt.kind !== "text"
+                    || prompt.intended_location.kind !== "speech-bubble")
+                return;
+
+            const { speech_id } = prompt.intended_location;
+            this.actors.forEach(a => a.instances.forEach(i => {
+                if (i.render_speech[0] === speech_id)
+                    i.clear_speech();
+            }));
         }
 
         maybe_live_question() {
