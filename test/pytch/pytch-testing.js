@@ -542,6 +542,17 @@ const assert_n_speaker_ids = (project, exp_n_speakers) => {
                  `expected ${exp_n_speakers} speakers but got ${n_speakers}`);
 };
 
+const assert_bubble_contents = (project, exp_bubbles) => {
+    const got_instructions = project.rendering_instructions();
+    const got_bubbles = got_instructions.filter(
+        i => i.kind === "RenderSpeechBubble"
+    ).map(
+        i => i.content
+    );
+    got_bubbles.sort();
+    assert.deepStrictEqual(got_bubbles, exp_bubbles);
+};
+
 const assert_has_bbox = (
     label,
     actor_instance,
@@ -890,6 +901,7 @@ module.exports = {
     assert_renders_as,
     SpeechAssertions,
     assert_n_speaker_ids,
+    assert_bubble_contents,
     assert_has_bbox,
     assertSyntaxError,
     assertTigerPythonAnalysis,
