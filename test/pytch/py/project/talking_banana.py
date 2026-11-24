@@ -46,3 +46,7 @@ class Banana(pytch.Sprite):
     def overlap_2(self):
         pytch.wait_seconds(1)
         self.say_for_seconds("Hi", 1.0)
+
+    @pytch.when_I_receive("halt")
+    def stop_everything(self):
+        pytch.stop_all()

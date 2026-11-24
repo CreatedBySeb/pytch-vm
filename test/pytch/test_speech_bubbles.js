@@ -175,39 +175,27 @@ describe("Speech bubbles", () => {
             assert_speech.is("end-talk", true, []);
 
         });
+
+        [
+            {
+                label: "red-stop",
+                action: (project) => project.on_red_stop_clicked(),
+            },
+            {
+                label: "stop-all",
+                action: (project) => project.do_synthetic_broadcast("halt"),
+            },
+        ].forEach(spec =>
+            it(`clears speech bubbles (${spec.label})`, async () => {
+                const project = await import_project();
+                broadcast_and_step(project, "talk");
+                assert_bubble_contents(project, ["Hello world"]);
+
+                spec.action(project);
+                one_frame(project);
+                assert_bubble_contents(project, []);
+            }));
     });
-
-    [
-        {
-            label: "red-stop",
-            action: (project) => project.on_red_stop_clicked(),
-        },
-        {
-            label: "stop-all",
-            action: (project) => project.do_synthetic_broadcast("halt"),
-        },
-    ].forEach(spec =>
-        it(`clears speech bubbles (${spec.label})`, async () => {
-            const project = await import_deindented(`
-
-                import pytch
-                class Banana(pytch.Sprite):
-                    Costumes = ["yellow-banana.png"]
-                    @pytch.when_I_receive("talk")
-                    def talk(self):
-                        self.say("Hello world")
-                    @pytch.when_I_receive("halt")
-                    def stop_everything(self):
-                        pytch.stop_all()
-            `);
-
-            broadcast_and_step(project, "talk");
-            assert_bubble_contents(project, ["Hello world"]);
-
-            spec.action(project);
-            one_frame(project);
-            assert_bubble_contents(project, []);
-        }));
 
     it("moves speech-bubble with sprite", async () => {
         const project = await import_deindented(`
