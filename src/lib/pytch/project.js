@@ -1173,7 +1173,10 @@ var $builtinmodule = function (name) {
 
             case "ask-and-wait-for-answer": {
                 const { prompt } = syscall_args;
-                const question = this.parent_project.enqueue_question(prompt);
+                const question = this.parent_project.enqueue_question(
+                    prompt,
+                    this.actor_instance
+                );
 
                 this.state = Thread.State.AWAITING_ANSWER_TO_QUESTION;
                 this.sleeping_on = question;
@@ -1585,9 +1588,15 @@ var $builtinmodule = function (name) {
     // RenderSpeechBubble instructions.
 
     class UserQuestion {
-        constructor(prompt) {
+        constructor(prompt, thread_actor_instance) {
             this.id = UserQuestion.next_id();
             this.prompt = prompt;  // QuestionPrompt
+
+            // The instance whose thread is waiting for the answer.  This is
+            // not necessarily the instance with the speech bubble, because
+            // a script on one sprite can call ask_and_wait() on another.
+            this.thread_actor_instance = thread_actor_instance;
+
             this.state = UserQuestion.State.WAITING_TO_BE_ASKED;
             this.value = null;  // Python string object (once set)
         }
@@ -2087,8 +2096,8 @@ var $builtinmodule = function (name) {
             return map_concat(tg => tg.threads_info(), this.thread_groups);
         }
 
-        enqueue_question(prompt) {
-            const question = new UserQuestion(prompt);
+        enqueue_question(prompt, thread_actor_instance) {
+            const question = new UserQuestion(prompt, thread_actor_instance);
             this.unanswered_questions.push(question);
 
             // Ask immediately if queue was previously empty, i.e., if this
