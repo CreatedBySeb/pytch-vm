@@ -1569,6 +1569,10 @@ var $builtinmodule = function (name) {
             return (this.state === UserQuestion.State.ANSWERED);
         }
 
+        is_cancelled() {
+            return (this.state === UserQuestion.State.CANCELLED);
+        }
+
         is_waiting_for_answer() {
             return (this.state === UserQuestion.State.WAITING_FOR_ANSWER);
         }
@@ -1586,6 +1590,14 @@ var $builtinmodule = function (name) {
             this.value = py_value;
             this.state = UserQuestion.State.ANSWERED;
         }
+
+        // Has no effect if the question has been answered.  This can happen
+        // if stop_all() is called in the frame in which a question's answer
+        // is processed, because that question has not yet been retired.
+        cancel() {
+            if (! this.is_answered())
+                this.state = UserQuestion.State.CANCELLED;
+        }
     }
 
     UserQuestion.next_id = (() => {
@@ -1597,6 +1609,7 @@ var $builtinmodule = function (name) {
         WAITING_TO_BE_ASKED: "waiting-to-be-asked",
         WAITING_FOR_ANSWER: "waiting-for-answer",
         ANSWERED: "answered",
+        CANCELLED: "cancelled",
     };
 
 
