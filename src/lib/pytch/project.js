@@ -186,11 +186,16 @@ var $builtinmodule = function (name) {
     //
     // RenderSpeechBubble: A request that a speech bubble be drawn with given
     // content, such that the tip of its arrow is at a particular location.
+    //
+    // The speech_id is unique to the utterance, across all instances of all
+    // actors.  It allows the client to tell whether a bubble contains the
+    // prompt of a particular question; see UserQuestion.
 
     class RenderSpeechBubble {
-        constructor(speaker_id, content, tip_x, tip_y) {
+        constructor(speaker_id, speech_id, content, tip_x, tip_y) {
             this.kind = "RenderSpeechBubble";
             this.speaker_id = speaker_id;
+            this.speech_id = speech_id;
             this.content = content;
             this.tip_x = tip_x;
             this.tip_y = tip_y;
@@ -858,6 +863,7 @@ var $builtinmodule = function (name) {
                 case "say": {
                     speech_instructions = [
                         new RenderSpeechBubble(this.numeric_id,
+                                               speech[0],
                                                speech[2],
                                                tip_x,
                                                tip_y),
