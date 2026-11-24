@@ -97,6 +97,14 @@ describe("Ask and wait for answer", () => {
                 self.ask_and_wait("name?")
                 pytch.stop_all()
 
+            @pytch.when_I_receive("pytch-stop-all")
+            def stop_all_via_pytch(self):
+                pytch.stop_all()
+
+            @pytch.when_I_receive("self-stop-all")
+            def stop_all_via_self(self):
+                self.stop_all()
+
         class Pear(pytch.Sprite):
             Costumes = []
 
@@ -278,22 +286,11 @@ describe("Ask and wait for answer", () => {
         { target: "self" },
     ].forEach(spec => {
         it(`abandons questions on stop-all using ${spec.target}.stop_all()`, async () => {
-            const project = await import_deindented(`
-
-                import pytch
-                class Interviewer(pytch.Sprite):
-                    @pytch.when_I_receive("ask")
-                    def ask_name(self):
-                        name = self.ask_and_wait("name?")
-                    @pytch.when_I_receive("halt")
-                    def stop_everything(self):
-                        ${spec.target}.stop_all()
-            `);
-
-            broadcast_and_step(project, "ask");
+            const project = await import_invisible_askers();
+            broadcast_and_step(project, "ask-name");
             assertLiveQuestionInAnswerBox(project, "name?");
 
-            broadcast_and_step(project, "halt");
+            broadcast_and_step(project, `${spec.target}-stop-all`);
             assertNoLiveQuestion(project);
         });
     });
