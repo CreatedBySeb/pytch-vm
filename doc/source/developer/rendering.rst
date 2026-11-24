@@ -35,7 +35,9 @@ RenderSpeechBubble
   tip at the given location.  A “speaker ID” is provided as an
   efficiency optimisation, so that the client can track whether a
   given bubble is the same as in the previous frame, should replace an
-  existing bubble, or is a new bubble.
+  existing bubble, or is a new bubble.  A “speech ID”, unique to each
+  utterance, allows the client to identify the bubble containing the
+  prompt of a question asked by ``ask_and_wait()``.
 
 RenderAttributeWatcher
   An “attribute watcher” (much like Scratch’s “variable watcher”)
