@@ -695,9 +695,20 @@ const assertNoLiveQuestion = (project) => {
         return;
 
     assert.fail(
-        `expecting no live question; got ${question.id} / "${question.prompt}"`
+        `expecting no live question; got ${question.id}`
+            + ` / ${JSON.stringify(question.prompt)}`
     );
 }
+
+const assertLiveQuestionPrompt = (project, exp_prompt) => {
+    const question = project.maybe_live_question();
+    assert.notStrictEqual(
+        question, null,
+        "expecting a live question but got none"
+    );
+
+    assert.deepStrictEqual(question.prompt, exp_prompt);
+};
 
 const assertLiveQuestion = (project, exp_prompt) => {
     const question = project.maybe_live_question();
@@ -922,6 +933,7 @@ module.exports = {
     assertBuildErrorFun,
     assertNoLiveQuestion,
     assertLiveQuestion,
+    assertLiveQuestionPrompt,
     answer_live_question,
     py_getattr,
     js_getattr,
