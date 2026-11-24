@@ -2150,6 +2150,31 @@ var $builtinmodule = function (name) {
             }
         }
 
+        // If a clone has been deleted, its threads will be killed, and so
+        // nothing will be waiting for the answers to their questions.
+        //
+        // Must be called after maybe_retire_answered_question(), to avoid
+        // an answered question going back to waiting for an answer.
+        cull_questions_of_deleted_clones() {
+            const should_keep = (
+                q => q.thread_actor_instance.py_object_is_registered);
+
+            this.unanswered_questions
+                .filter(q => ! should_keep(q))
+                .forEach(q => {
+                    q.cancel();
+                    this.clear_speech_of_question(q);
+                });
+
+            this.unanswered_questions
+                = this.unanswered_questions.filter(should_keep);
+
+            // The previously live question might have been removed.  (This
+            // has no effect if the live question is unchanged.)
+            if (this.unanswered_questions.length > 0)
+                this.unanswered_questions[0].set_being_asked();
+        }
+
         // Clear the speech bubble showing the given question's prompt, if
         // there still is one.
         clear_speech_of_question(question) {
