@@ -264,6 +264,10 @@ class Actor(metaclass=ActorMeta):
     def _clear_speech(self):
         self._speech = (_new_speech_id(), "say", "")
 
+    def _clear_speech_if_current(self, speech_id):
+        if self._speech[0] == speech_id:
+            self._clear_speech()
+
     def _renew_speech_id(self):
         _, kind, text = self._speech
         self._speech = (_new_speech_id(), kind, text)
