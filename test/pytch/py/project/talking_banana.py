@@ -50,3 +50,7 @@ class Banana(pytch.Sprite):
     @pytch.when_I_receive("halt")
     def stop_everything(self):
         pytch.stop_all()
+
+    @pytch.when_I_receive("clone")
+    def make_clone(self):
+        pytch.create_clone_of(self)

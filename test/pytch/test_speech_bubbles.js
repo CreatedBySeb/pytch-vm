@@ -195,6 +195,31 @@ describe("Speech bubbles", () => {
                 one_frame(project);
                 assert_bubble_contents(project, []);
             }));
+
+        it("gives clone its own speech ID", async () => {
+            const project = await import_project();
+            broadcast_and_step(project, "talk");
+            broadcast_and_step(project, "clone");
+
+            // Allow time for the clone to be registered.
+            one_frame(project);
+
+            const instances = project.actor_by_class_name("Banana").instances;
+            assert.strictEqual(instances.length, 2);
+
+            const [speech_0, speech_1] = instances.map(i => i.render_speech);
+            assert.deepStrictEqual(speech_0.slice(1), ["say", "Hello world"]);
+            assert.deepStrictEqual(speech_1.slice(1), ["say", "Hello world"]);
+            assert.notStrictEqual(speech_0[0], speech_1[0]);
+
+            const speech_ids = project.rendering_instructions().filter(
+                i => i.kind === "RenderSpeechBubble"
+            ).map(
+                i => i.speech_id
+            );
+            assert.strictEqual(speech_ids.length, 2);
+            assert.notStrictEqual(speech_ids[0], speech_ids[1]);
+        });
     });
 
     it("moves speech-bubble with sprite", async () => {
@@ -260,42 +285,6 @@ describe("Speech bubbles", () => {
         many_frames(project, 2);
 
         assert_n_speaker_ids(project, 2);
-    });
-
-    it("gives clone its own speech ID", async () => {
-        const project = await import_deindented(`
-
-            import pytch
-
-            class Banana(pytch.Sprite):
-              Costumes = ["yellow-banana.png"]
-
-              @pytch.when_I_receive("clone")
-              def talk_then_clone(self):
-                self.say("Hello world")
-                pytch.create_clone_of(self)
-        `);
-
-        broadcast_and_step(project, "clone");
-
-        // Allow time for the clone to be registered.
-        one_frame(project);
-
-        const instances = project.actor_by_class_name("Banana").instances;
-        assert.strictEqual(instances.length, 2);
-
-        const [speech_0, speech_1] = instances.map(i => i.render_speech);
-        assert.deepStrictEqual(speech_0.slice(1), ["say", "Hello world"]);
-        assert.deepStrictEqual(speech_1.slice(1), ["say", "Hello world"]);
-        assert.notStrictEqual(speech_0[0], speech_1[0]);
-
-        const speech_ids = project.rendering_instructions().filter(
-            i => i.kind === "RenderSpeechBubble"
-        ).map(
-            i => i.speech_id
-        );
-        assert.strictEqual(speech_ids.length, 2);
-        assert.notStrictEqual(speech_ids[0], speech_ids[1]);
     });
 
     it("rejects non-numeric duration argument", async () => {
