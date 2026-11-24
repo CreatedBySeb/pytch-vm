@@ -10,6 +10,7 @@ from pytch.syscalls import (
     wait_seconds,
     stop_all_sounds,
     ask_and_wait,
+    _ask_in_speech_bubble_and_wait,
     broadcast,
     broadcast_and_wait,
     key_pressed,
@@ -596,7 +597,7 @@ class Sprite(Actor, metaclass=SpriteMeta):
         if self._shown:
             self.say(prompt)
             speech_id = self._speech[0]
-            answer = ask_and_wait(None)
+            answer = _ask_in_speech_bubble_and_wait(prompt, speech_id)
             # Only erase utterance if it's ours.  (Scratch clears speech
             # even if the prompt isn't the live speech bubble.)
             self._clear_speech_if_current(speech_id)
