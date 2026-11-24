@@ -208,26 +208,30 @@ describe("Costume handling", () => {
         }));
     });
 
+    const import_trouble_causer = (base, attrname, stmt) => import_deindented(`
+
+        import pytch
+
+        class Banana(pytch.${base}):
+            ${attrname} = [
+                "wooden-stage.png",
+                "sunny-sky.png",
+                "solid-white-stage.png",
+            ]
+
+            @pytch.when_I_receive("cause-trouble")
+            def cause_trouble(self):
+                ${stmt}
+    `);
+
     [
         { label: "assign", stmt: "self.costume_number = 8" },
         { label: "aug-assign", stmt: "self.costume_number += 8" },
     ].forEach(spec =>
         it(`rejects bad costume_number (${spec.label})`, async () => {
-            const project = await import_deindented(`
-
-                import pytch
-
-                class Banana(pytch.Sprite):
-                    Costumes = [
-                        "wooden-stage.png",
-                        "sunny-sky.png",
-                        "solid-white-stage.png",
-                    ]
-
-                    @pytch.when_I_receive("cause-trouble")
-                    def cause_trouble(self):
-                        ${spec.stmt}
-            `);
+            const project = await import_trouble_causer(
+                "Sprite", "Costumes", spec.stmt
+            );
 
             broadcast_and_step(project, "cause-trouble");
             pytch_errors.assert_sole_error_matches(/it only has 3/);
@@ -245,21 +249,11 @@ describe("Costume handling", () => {
         ].forEach(spec => {
             it(`rejects bad arg to ${kind.base}.${kind.methodname} (${spec.label})`,
                async () => {
-                   const project = await import_deindented(`
-
-                       import pytch
-
-                       class Banana(pytch.${kind.base}):
-                           ${kind.attrname} = [
-                               "wooden-stage.png",
-                               "sunny-sky.png",
-                               "solid-white-stage.png",
-                           ]
-
-                           @pytch.when_I_receive("cause-trouble")
-                           def cause_trouble(self):
-                               self.${kind.methodname}(${spec.arg})
-                   `);
+                   const project = await import_trouble_causer(
+                       kind.base,
+                       kind.attrname,
+                       `self.${kind.methodname}(${spec.arg})`
+                   );
 
                    broadcast_and_step(project, "cause-trouble");
                    pytch_errors.assert_sole_error_matches(spec.error_regexp);
