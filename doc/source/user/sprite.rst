@@ -767,6 +767,35 @@ the ``ask_and_wait()`` method.
               name = self.ask_and_wait("What's your name?")
               self.say(f"Hello, {name}!")
 
+In more complicated programs, you might need to know the following
+extra details:
+
+* While your program is waiting for the user to type their answer to a
+  question (the "active" question), the speech bubble containing that
+  question is highlighted.
+
+* If you have more than one script running at once, the speech bubble
+  for a question might go away before the user has answered that
+  question.  This can happen if another script runs the ``hide()``,
+  ``say()``, ``say_for_seconds()``, or ``ask_and_wait()`` method on
+  the asking Sprite.  In that case, the question is shown above the
+  box where the user types their answer.  If the asking Sprite did
+  ``hide()``, then the question moves back to a highlighted speech
+  bubble if that Sprite later does ``show()``.
+
+* If more than one question is asked in quick succession, all but the
+  first one go into a queue, to be asked one at a time in order.  If a
+  visible Sprite asks a question, the speech bubble is shown straight
+  away, but it is highlighted only when that question becomes active,
+  and then only if the asking Sprite is still visible and hasn't said
+  anything else in the meantime.  Otherwise, the question is shown
+  above the box where the user types their answer.
+
+* If a script running on a clone asks a question, and that clone is
+  deleted before the question is answered, the question is
+  cancelled.  If it was the active question, the next queued question
+  (if any) becomes active.
+
 
 .. _properties_for_mouse:
 
