@@ -39,6 +39,15 @@ object is registered with Pytch — starts off ‘true’, set to ‘false’ on
 de-registration. A thread is turned into a zombie if its target is
 dereg’d.
 
+Any questions (from ``ask_and_wait()``) asked by threads running on a
+deleted clone are cancelled, at the end of the frame in which the
+clone was deleted.  If the cancelled question was the one being asked,
+the next non-cancelled queued question, if any, is asked.  If a thread
+on another instance asked the question via a clone’s
+``ask_and_wait()`` method, deleting the clone only removes the speech
+bubble; the question remains, and the client should show its prompt in
+the answer box instead.
+
 Red stop
 ~~~~~~~~
 
@@ -49,6 +58,7 @@ empty the list of thread groups, effectively killing all threads. There
 is no need for a ‘stop’ method on the ``Thread`` class, because a Thread
 will never be ``one_frame()``\ ’d again given that its thread-group is
 not part of the project’s ‘live thread groups’ list. And we stop all
-sounds (see :doc:`own section <sounds>`).
+sounds (see :doc:`own section <sounds>`), and cancel all questions
+asked by ``ask_and_wait()``, whether being asked or queued.
 
 The green-flag event does an implicit red-stop first.

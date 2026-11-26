@@ -67,6 +67,14 @@ also available if required.
    queue, to be asked once all existing questions have been answered
    by the user.
 
+   If the asking script is running on a clone, and that clone is
+   deleted before the question is answered, the question is
+   cancelled.  If it was the question being asked, the next question
+   in the queue, if any, is asked.
+
+   See also the corresponding :ref:`Sprite
+   method<Sprite_method_ask_and_wait>`.
+
 
 Sensing whether a particular key is pressed
 -------------------------------------------
