@@ -106,6 +106,56 @@ User’s code raises a Python exception
   In this case, the client is notified of the exception and the thread
   put into a state indicating it raised an exception.
 
+Questions (``ask_and_wait()``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A thread calling ``ask_and_wait()`` puts a question in the project’s
+queue of questions, and sleeps until the question is answered.  The
+client finds out about questions, and supplies answers to the VM, as
+follows.
+
+The object returned by ``Project.one_frame()`` has a
+``maybe_live_question`` property.  This is either ``null``, or the
+question the client should currently be asking the user.  The
+question has an ``id``, and a ``prompt``, which is one of:
+
+* ``{ kind: "none" }``, if there is no prompt (``None`` or the empty
+  string);
+
+* ``{ kind: "text", text, intended_location }``, where
+  ``intended_location`` is one of:
+
+  * ``{ kind: "answer-box" }``
+
+  * ``{ kind: "speech-bubble", speech_id }`` if the asking Sprite was
+    shown and so said the prompt.
+
+The intended location is decided once, when the question is asked.
+As frames are rendered, the speech bubble might or might not be
+present, e.g., the Sprite might hide, say something else, or show
+itself again.  So, for each frame, the client should look for the
+``speech_id`` among that frame’s ``RenderSpeechBubble`` instructions
+(see :doc:`rendering`), and show the prompt in its answer box if there
+is no such bubble.
+
+There is no time limit on answering: the same question is reported by
+every ``one_frame()`` call until it is answered or cancelled, which
+might be many frames later.  Once the user has answered, the client
+calls ``Project.accept_question_answer(id, answer)``, with a string
+answer, between two ``one_frame()`` calls.  As a consistency check, it
+is an error to supply an ``id`` other than that of the question most
+recently reported by ``one_frame()``.  The first ``one_frame()`` call
+after ``accept_question_answer()`` wakes the asking thread, which
+receives the answer as the return value of ``ask_and_wait()``.
+
+The live question can be cancelled without being answered: red stop
+(and so also green flag) cancels all questions, and deleting a clone
+cancels any questions asked by threads running on it (see
+:doc:`clones`).  The client must therefore be prepared for the live
+question to disappear, or to be replaced by one with a different
+``id``.  If the client answers a question which has been cancelled
+since it was reported, the answer is ignored.
+
 Summary
 ~~~~~~~
 
