@@ -39,6 +39,15 @@ object is registered with Pytch — starts off ‘true’, set to ‘false’ on
 de-registration. A thread is turned into a zombie if its target is
 dereg’d.
 
+Any questions (from ``ask_and_wait()``) asked by threads running on a
+deleted clone are cancelled, at the end of the frame in which the
+clone was deleted.  If the cancelled question was the one being asked,
+the next non-cancelled queued question, if any, is asked.  If a thread
+on another instance asked the question via a clone’s
+``ask_and_wait()`` method, deleting the clone only removes the speech
+bubble; the question remains, and the client should show its prompt in
+the answer box instead.
+
 Red stop
 ~~~~~~~~
 
