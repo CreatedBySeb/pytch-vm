@@ -1,3 +1,5 @@
+"""micro:bit events, functions and values"""
+
 from collections import namedtuple
 import sys
 from types import ModuleType
