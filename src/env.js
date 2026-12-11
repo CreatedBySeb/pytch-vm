@@ -117,8 +117,13 @@ Sk.python3 = {
         get_mix_bus_gain: always_unity,
     };
 
+    let bad_get_active_device = () => {
+        throw Error("please set get_active_device");
+    };
+
     Sk.default_pytch_environment = {
         async_load_image: bad_async_load_image,
+        get_active_device: bad_get_active_device,
         keyboard: inactive_keyboard,
         mouse: inactive_mouse,
         sound_manager: do_nothing_sound_manager,

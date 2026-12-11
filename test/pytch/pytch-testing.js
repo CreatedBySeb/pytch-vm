@@ -399,6 +399,27 @@ class MockSoundPerformance {
 
 ////////////////////////////////////////////////////////////////////////////////
 //
+// micro:bit: Simulate a device without actually accessing one.
+
+class MockMicroBitDevice {
+    constructor() {
+        this.events = [];
+    }
+
+    getEvents() {
+        const events = this.events;
+        this.events = [];
+        return events;
+    }
+}
+
+const mock_microbit = new MockMicroBitDevice();
+
+const get_mock_active_device = () => mock_microbit;
+
+
+////////////////////////////////////////////////////////////////////////////////
+//
 // Specialised testing predicates.
 
 const assert_float_close = (actual, expected, tolerance) => {
@@ -931,6 +952,7 @@ Sk.configure({
     output: (args) => { pytch_stdout.append_stdout(args); },
     pytch: {
         async_load_image: async_load_mock_image,
+        get_active_device: get_mock_active_device,
         keyboard: mock_keyboard,
         mouse: mock_mouse,
         sound_manager: mock_sound_manager,
@@ -947,6 +969,7 @@ module.exports = {
     with_module,
     deIndent,
     import_deindented,
+    mock_microbit,
     mock_mouse,
     mock_keyboard,
     mock_sound_manager,
